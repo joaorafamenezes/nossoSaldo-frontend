@@ -29,26 +29,37 @@ function relatorio(parcial: Partial<ProjecaoAnual>): ProjecaoAnual {
   };
 }
 
-function renderView(report: ProjecaoAnual, handlers?: Partial<{ onYearChange: (ano: number) => void; onCategoryChange: (id: string) => void }>) {
+function renderView(
+  report: ProjecaoAnual,
+  handlers?: Partial<{
+    onYearChange: (ano: number) => void;
+    onCategoryChange: (id: string) => void;
+    onVisaoChange: (visao: 'projetada' | 'realizada') => void;
+    visao: 'projetada' | 'realizada';
+  }>,
+) {
   const onYearChange = handlers?.onYearChange ?? vi.fn();
   const onCategoryChange = handlers?.onCategoryChange ?? vi.fn();
+  const onVisaoChange = handlers?.onVisaoChange ?? vi.fn();
 
   render(
     <AnnualProjectionView
       ano={report.ano}
       categoriaId=""
       responsavelId=""
+      visao={handlers?.visao ?? 'projetada'}
       report={report}
       isLoading={false}
       error={null}
       onYearChange={onYearChange}
       onCategoryChange={onCategoryChange}
+      onVisaoChange={onVisaoChange}
       onResponsavelChange={vi.fn()}
       onRetry={vi.fn()}
     />,
   );
 
-  return { onYearChange, onCategoryChange };
+  return { onYearChange, onCategoryChange, onVisaoChange };
 }
 
 describe('AnnualProjectionView', () => {
@@ -147,6 +158,24 @@ describe('AnnualProjectionView', () => {
     expect(grade().getByRole('rowheader', { name: 'Salario' })).toBeInTheDocument();
     expect(grade().getByRole('rowheader', { name: 'Moradia' })).toBeInTheDocument();
     expect(screen.getByTestId('saldo-liquido')).toBeInTheDocument();
+  });
+
+  it('abre em projetada e troca a visao sem alterar o filtro exibir', () => {
+    const { onVisaoChange } = renderView(relatorio({}));
+
+    expect(screen.getByLabelText('Visão')).toHaveValue('projetada');
+    expect(screen.getByText('O ano vai dar lucro? Entra o que compete a cada mês, mesmo que ainda não tenha começado.')).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('Visão'), { target: { value: 'realizada' } });
+    expect(onVisaoChange).toHaveBeenCalledWith('realizada');
+    expect(screen.getByLabelText('Exibir')).toHaveValue('ambos');
+  });
+
+  it('explica a pergunta da visao realizada', () => {
+    renderView(relatorio({}), { visao: 'realizada' });
+
+    expect(screen.getByLabelText('Visão')).toHaveValue('realizada');
+    expect(screen.getByText('O período que já começou deu lucro? Mês que ainda não começou fica de fora, pago ou não.')).toBeInTheDocument();
   });
 
   it('esconde o responsavel na conta individual e oferece os membros na conta conjunta', () => {

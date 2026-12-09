@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { cn, formatCurrency } from '../../lib/utils';
-import { MESES_PROJECAO, ProjecaoAnual, SerieMensal } from './projecaoAnual';
+import { FRASE_VISAO, MESES_PROJECAO, ProjecaoAnual, SerieMensal, VisaoProjecao } from './projecaoAnual';
 
 type ExibicaoProjecao = 'ambos' | 'receitas' | 'despesas';
 
@@ -8,11 +8,13 @@ type AnnualProjectionViewProps = {
   ano: number;
   categoriaId: string;
   responsavelId: string;
+  visao: VisaoProjecao;
   report: ProjecaoAnual | null;
   isLoading: boolean;
   error: string | null;
   onYearChange: (ano: number) => void;
   onCategoryChange: (categoriaId: string) => void;
+  onVisaoChange: (visao: VisaoProjecao) => void;
   onResponsavelChange: (responsavelId: string) => void;
   onRetry: () => void;
 };
@@ -66,11 +68,13 @@ export function AnnualProjectionView({
   ano,
   categoriaId,
   responsavelId,
+  visao,
   report,
   isLoading,
   error,
   onYearChange,
   onCategoryChange,
+  onVisaoChange,
   onResponsavelChange,
   onRetry,
 }: AnnualProjectionViewProps) {
@@ -88,7 +92,7 @@ export function AnnualProjectionView({
         <p className="text-xs font-semibold uppercase tracking-wider text-emerald-400">Relatórios</p>
         <h1 className="text-2xl font-semibold text-zinc-100">Projeção anual</h1>
         <p className="max-w-2xl text-sm text-zinc-400">
-          Receitas, despesas e saldo de janeiro a dezembro, pelo mês de competência dos lançamentos já registrados.
+          Receitas, despesas e saldo de janeiro a dezembro, pelo mês de competência.
         </p>
       </header>
 
@@ -118,6 +122,21 @@ export function AnnualProjectionView({
             ))}
           </select>
         </label>
+
+        <label className="flex flex-col gap-1 text-xs font-medium text-zinc-400">
+          Visão
+          <select
+            aria-label="Visão"
+            value={visao}
+            onChange={(event) => onVisaoChange(event.target.value as VisaoProjecao)}
+            className="rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-zinc-100"
+          >
+            <option value="projetada">Projetada</option>
+            <option value="realizada">Realizada</option>
+          </select>
+        </label>
+
+        <p className="max-w-md self-end text-sm text-zinc-400">{FRASE_VISAO[visao]}</p>
 
         <label className="flex flex-col gap-1 text-xs font-medium text-zinc-400">
           Exibir

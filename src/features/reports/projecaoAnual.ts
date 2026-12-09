@@ -8,6 +8,13 @@ export type LinhaCategoriaProjecao = SerieMensal & {
   categoria: string;
 };
 
+export type VisaoProjecao = 'projetada' | 'realizada';
+
+export const FRASE_VISAO: Record<VisaoProjecao, string> = {
+  projetada: 'O ano vai dar lucro? Entra o que compete a cada mês, mesmo que ainda não tenha começado.',
+  realizada: 'O período que já começou deu lucro? Mês que ainda não começou fica de fora, pago ou não.',
+};
+
 export type ProjecaoAnual = {
   ano: number;
   receitas: LinhaCategoriaProjecao[];

@@ -15,10 +15,32 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '2.3.0',
+    date: '08 de Dezembro de 2026',
+    title: 'Duas leituras do ano: o que já aconteceu e o que ainda vem',
+    isLatest: true,
+    items: [
+      {
+        type: 'feat',
+        badge: '🚀 Novidade',
+        title: 'Visão Realizada e Visão Projetada',
+        description:
+          'Em Relatórios, a Projeção Anual agora deixa você escolher a pergunta. A Projetada mostra se o ano vai dar lucro, inclusive os meses que ainda não chegaram. A Realizada mostra se o período que já começou deu lucro, sem contar mês futuro.',
+      },
+      {
+        type: 'fix',
+        badge: '📅 Recorrência no ano',
+        title: 'Gasto recorrente entra na previsão',
+        description:
+          'Um gasto fixo criado na lista, como aluguel ou uma compra recorrente, passa a aparecer na visão Projetada do mês em que começa até o fim da série. O mês que você já lançou não é contado duas vezes. O valor fica na categoria desse gasto.',
+      },
+    ],
+  },
+  {
     version: '2.2.0',
     date: '04 de Outubro de 2026',
     title: 'Tema Claro com Alto Contraste & Elegância Visual',
-    isLatest: true,
+    isLatest: false,
     items: [
       {
         type: 'improvement',
