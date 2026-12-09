@@ -388,7 +388,7 @@ export async function getTopCategoryReport(token: string, dateFrom: string, date
 
 export async function getAnnualProjection(
   token: string,
-  params: { ano: number; categoriaId?: string; responsavelId?: string },
+  params: { ano: number; categoriaId?: string; responsavelId?: string; visao?: 'projetada' | 'realizada' },
 ) {
   const search = new URLSearchParams({ ano: String(params.ano) });
   if (params.categoriaId) {
@@ -396,6 +396,9 @@ export async function getAnnualProjection(
   }
   if (params.responsavelId) {
     search.set('responsavelId', params.responsavelId);
+  }
+  if (params.visao) {
+    search.set('visao', params.visao);
   }
 
   const response = await fetch(`${API_URL}/relatorio/projecaoAnual?${search.toString()}`, {
