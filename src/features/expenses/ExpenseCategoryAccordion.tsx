@@ -348,6 +348,28 @@ export function ExpenseCategoryAccordion({
                     const effectiveVal = getEffectiveExpenseValue(expense, selectedCompetencia, startDate, endDate);
                     const { effectiveStatus, effectiveDueDate, isPaid, isOverdue, daysDiff } = getEffectiveExpenseStatus(expense, selectedCompetencia, startDate, endDate);
 
+                    // Parcelas pagas do mês selecionado ou do período filtrado, para exibir a data de pagamento no pai.
+                    // Usa a mesma regra de identificação da parcela do mês do botão "Pagar"/"Reabrir", sem recorrer a outra parcela.
+                    const isLancamentoParcelado = expense.origemLancamento === 'parcelado';
+                    const parcelasPagasDoPeriodo: typeof expense.lancamentosBase =
+                      isLancamentoParcelado && expense.lancamentosBase
+                        ? expense.lancamentosBase
+                            .filter((lb) => {
+                              if (startDate || endDate) {
+                                const d = lb.dataVencimentoParcela ? lb.dataVencimentoParcela.split('T')[0] : '';
+                                return (!startDate || d >= startDate) && (!endDate || d <= endDate);
+                              }
+                              const comp = selectedCompetencia || new Date().toISOString().substring(0, 7);
+                              return (
+                                (lb.competencia && lb.competencia.startsWith(comp)) ||
+                                (lb.dataVencimentoParcela && lb.dataVencimentoParcela.startsWith(comp)) ||
+                                (lb.faturaCartaoCompetencia && lb.faturaCartaoCompetencia.startsWith(comp))
+                              );
+                            })
+                            .filter((lb) => lb.status === 'pago' && !!lb.dataPagamentoParcela)
+                            .sort((a, b) => a.numeroParcela - b.numeroParcela)
+                        : [];
+
                     const currentMonthInstallment = isParcelado && expense.lancamentosBase
                       ? expense.lancamentosBase.find((lb: any) => {
                           if (startDate || endDate) {
@@ -488,6 +510,17 @@ export function ExpenseCategoryAccordion({
                                   <span>Vencimento: {formatDate(effectiveDueDate)}</span>
                                 </span>
                               )}
+
+                              {/* Data de pagamento das parcelas do período (lançamento parcelado) */}
+                              {parcelasPagasDoPeriodo && parcelasPagasDoPeriodo.map((lb) => (
+                                <span
+                                  key={`pagamento-parcela-${lb.id}`}
+                                  className="inline-flex items-center gap-1 rounded-full border border-emerald-500/20 bg-emerald-50 dark:bg-emerald-950/20 px-2.5 py-1 text-[11px] text-emerald-600 dark:text-emerald-400 font-mono"
+                                >
+                                  <CheckCircle2 className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
+                                  <span>Data de pagamento: {formatDate(lb.dataPagamentoParcela)}</span>
+                                </span>
+                              ))}
 
                               {/* Data de pagamento (se pago) */}
                               {isPaid && expense.dataPagamento && (
