@@ -15,10 +15,32 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '2.4.0',
+    date: '26 de Dezembro de 2026',
+    title: 'Saiba quando a parcela do mês foi paga sem abrir o parcelamento',
+    isLatest: true,
+    items: [
+      {
+        type: 'feat',
+        badge: '🚀 Novidade',
+        title: 'Data de pagamento da parcela no lançamento principal',
+        description:
+          'Em Gastos e Receitas, na visualização por Categorias, o lançamento parcelado agora mostra, logo ao lado de "Criado em", a data em que a parcela do mês selecionado foi paga. Assim você confere o pagamento de relance, sem precisar abrir o detalhamento das parcelas.',
+      },
+      {
+        type: 'improvement',
+        badge: '📅 Filtro por período',
+        title: 'Uma data para cada parcela paga do período',
+        description:
+          'Ao filtrar por quinzena ou por um período personalizado, o lançamento principal mostra a data de pagamento de cada parcela paga com vencimento dentro desse período. Ao trocar o mês, pagar ou reabrir uma parcela, as datas se atualizam na hora.',
+      },
+    ],
+  },
+  {
     version: '2.3.0',
     date: '08 de Dezembro de 2026',
     title: 'Duas leituras do ano: o que já aconteceu e o que ainda vem',
-    isLatest: true,
+    isLatest: false,
     items: [
       {
         type: 'feat',
