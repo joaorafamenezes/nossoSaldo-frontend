@@ -389,6 +389,8 @@ export function getExpensesForCompetence<T extends {
   dataVencimento?: string;
   origemLancamento?: string;
   recorrenciaPaiId?: string;
+  recorrenciaId?: string;
+  isVirtual?: boolean;
   dataInicioRecorrencia?: string;
   dataFimRecorrencia?: string;
   descricao?: string;
@@ -453,10 +455,13 @@ export function getExpensesForCompetence<T extends {
       const descClean = (item.descricao || '').trim().toLowerCase();
       const descKey = `desc:${descClean}_${item.categoriaId || ''}_${item.responsavelId || ''}`;
       const parentKey = item.recorrenciaPaiId ? `parent:${item.recorrenciaPaiId}` : null;
+      const recKey = item.recorrenciaId ? `rec:${item.recorrenciaId}` : null;
       const selfKey = item.id ? `self:${item.id}` : null;
 
       let group: T[] | undefined;
-      if (parentKey && keyToGroup.has(parentKey)) {
+      if (recKey && keyToGroup.has(recKey)) {
+        group = keyToGroup.get(recKey);
+      } else if (parentKey && keyToGroup.has(parentKey)) {
         group = keyToGroup.get(parentKey);
       } else if (selfKey && keyToGroup.has(selfKey)) {
         group = keyToGroup.get(selfKey);
@@ -474,6 +479,10 @@ export function getExpensesForCompetence<T extends {
       keyToGroup.set(descKey, group);
       if (selfKey) keyToGroup.set(selfKey, group);
       if (parentKey) keyToGroup.set(parentKey, group);
+      if (recKey) {
+        keyToGroup.set(recKey, group);
+        keyToGroup.set(`parent:${item.recorrenciaId}`, group);
+      }
       if (item.id) keyToGroup.set(`parent:${item.id}`, group);
     }
   }
@@ -487,14 +496,14 @@ export function getExpensesForCompetence<T extends {
 
   // 3. Para cada série recorrente, projeta no máximo 1 ocorrência por mês do período
   for (const seriesItems of seriesGroups) {
-    const startMonth = (
-      seriesItems.find((i) => i.dataInicioRecorrencia)?.dataInicioRecorrencia ||
-      seriesItems[0]?.competencia ||
-      seriesItems[0]?.dataVencimento ||
-      ''
-    ).substring(0, 7);
+    const candidateStartMonths = seriesItems
+      .map((i) => (i.dataInicioRecorrencia || i.competencia || i.dataVencimento || '').substring(0, 7))
+      .filter((m) => /^\d{4}-\d{2}$/.test(m))
+      .sort();
+    const startMonth = candidateStartMonths[0] || '';
 
     const endMonth = seriesItems.find((i) => i.dataFimRecorrencia)?.dataFimRecorrencia?.substring(0, 7) || null;
+    const rootItem = seriesItems.find((i) => i.recorrenciaPaiId && i.id === i.recorrenciaPaiId);
 
     for (const targetMonth of targetMonths) {
       // Verifica se a série está ativa neste mês
@@ -508,8 +517,28 @@ export function getExpensesForCompetence<T extends {
           (i.dataVencimento && i.dataVencimento.startsWith(targetMonth))
       );
 
-      // Prioriza o registro cadastrado para este mês ou usa o item mais recente/modelo da série
-      const chosenItem = exactMonthItem || seriesItems[seriesItems.length - 1] || seriesItems[0];
+      // Prioriza o registro do mês; caso contrário, usa a raiz da série (quando ativa no mês) ou o registro anterior mais recente
+      let templateItem: T | undefined;
+      if (!exactMonthItem) {
+        const rootComp = (rootItem?.competencia || rootItem?.dataVencimento || '').substring(0, 7);
+        if (rootItem && (!rootComp || rootComp <= targetMonth)) {
+          templateItem = rootItem;
+        } else {
+          const priorItems = seriesItems
+            .filter((i) => {
+              const comp = (i.competencia || i.dataVencimento || '').substring(0, 7);
+              return comp && comp <= targetMonth;
+            })
+            .sort((a, b) => {
+              const compA = (a.competencia || a.dataVencimento || '').substring(0, 7);
+              const compB = (b.competencia || b.dataVencimento || '').substring(0, 7);
+              return compB.localeCompare(compA);
+            });
+          templateItem = priorItems[0] || rootItem || seriesItems[0];
+        }
+      }
+
+      const chosenItem = exactMonthItem || templateItem || seriesItems[0];
       if (!chosenItem) continue;
 
       // Calcula a data de vencimento efetiva para este mês

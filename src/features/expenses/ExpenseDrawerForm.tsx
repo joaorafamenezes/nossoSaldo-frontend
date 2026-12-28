@@ -9,7 +9,7 @@ import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { X, Sparkles, Plus, Calendar, CreditCard, Tag, User, Layers, CheckCircle2, Clock } from 'lucide-react';
 import { toast } from 'sonner';
-import { formatCurrency, formatDate, calculateCardDueDate } from '../../lib/utils';
+import { formatCurrency, formatDate, calculateCardDueDate, getEffectiveExpenseDueDate } from '../../lib/utils';
 
 export function ExpenseDrawerForm() {
   const {
@@ -36,6 +36,7 @@ export function ExpenseDrawerForm() {
   const [pendingRecurringPayload, setPendingRecurringPayload] = React.useState<any | null>(null);
   const [pendingParceladoPayload, setPendingParceladoPayload] = React.useState<any | null>(null);
   const [initialCardIdOnOpen, setInitialCardIdOnOpen] = React.useState<string>('');
+  const [initialStatusOnOpen, setInitialStatusOnOpen] = React.useState<StatusGasto>('pendente');
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [descricao, setDescricao] = React.useState('');
   const [valor, setValor] = React.useState('');
@@ -74,10 +75,31 @@ export function ExpenseDrawerForm() {
         const instCardId = editingInstallment.faturaCartaoId ? (editingExpense.cartaoCreditoId || '') : '';
         setCartaoCreditoId(instCardId);
         setInitialCardIdOnOpen(instCardId);
+      } else if (editingExpense.origemLancamento === 'recorrente') {
+        setValor(editingExpense.valor.toString());
+        const effectiveComp = selectedCompetencia || (editingExpense.competencia || editingExpense.dataVencimento || '').substring(0, 7);
+        const effectiveDueDate = getEffectiveExpenseDueDate(editingExpense, effectiveComp) || editingExpense.dataVencimento;
+        const isSameCompetencia = Boolean(
+          effectiveComp && (
+            (editingExpense.competencia && editingExpense.competencia.startsWith(effectiveComp)) ||
+            (editingExpense.dataVencimento && editingExpense.dataVencimento.startsWith(effectiveComp))
+          )
+        );
+        const effectiveStatus: StatusGasto = (isSameCompetencia && !editingExpense.isVirtual)
+          ? (editingExpense.status === 'pago' ? 'pago' : 'pendente')
+          : 'pendente';
+
+        setDataVencimento(effectiveDueDate);
+        setStatus(effectiveStatus);
+        setInitialStatusOnOpen(effectiveStatus);
+        const expCardId = editingExpense.cartaoCreditoId || '';
+        setCartaoCreditoId(expCardId);
+        setInitialCardIdOnOpen(expCardId);
       } else {
         setValor(editingExpense.valor.toString());
         setDataVencimento(editingExpense.dataVencimento);
         setStatus(editingExpense.status);
+        setInitialStatusOnOpen(editingExpense.status);
         const expCardId = editingExpense.cartaoCreditoId || '';
         setCartaoCreditoId(expCardId);
         setInitialCardIdOnOpen(expCardId);
@@ -293,14 +315,38 @@ export function ExpenseDrawerForm() {
 
     // CT002: Se estiver editando uma recorrência e mantendo ela como recorrente
     if (editingExpense && editingExpense.origemLancamento === 'recorrente' && origemLancamento === 'recorrente') {
+      const hasStatusChanged = status !== initialStatusOnOpen;
+      const recurringPayload: Partial<Gasto> = {
+        descricao,
+        tipo,
+        origemLancamento,
+        numeroParcelas: 1,
+        naoCompartilhar,
+        valor: parsedValor,
+        competencia: computedCompetencia,
+        dataVencimento: dueDate,
+        categoriaId: effectiveCategoriaId,
+        responsavelId: user?.id || editingExpense.responsavelId || '',
+        responsavelNome: user?.nome || editingExpense.responsavelNome || 'Usuário',
+        cartaoCreditoId: cartaoCreditoId || null,
+        cartaoNome: matchedCard?.descricao,
+        dataFimRecorrencia: dataFimRecorrencia || undefined,
+        observacao: observacao.trim() ? observacao.trim() : '',
+      };
+
+      if (hasStatusChanged) {
+        recurringPayload.status = status;
+        recurringPayload.dataPagamento = status === 'pago' ? dueDate : (null as any);
+      }
+
       const hasCardChanged = (initialCardIdOnOpen || '') !== (cartaoCreditoId || '');
       if (hasCardChanged) {
-        setPendingRecurringPayload(expensePayload);
+        setPendingRecurringPayload(recurringPayload);
         setPaymentMethodModalMode('recorrente');
         setIsPaymentMethodModalOpen(true);
         return;
       }
-      setPendingRecurringPayload(expensePayload);
+      setPendingRecurringPayload(recurringPayload);
       setIsScopeModalOpen(true);
       return;
     }
@@ -449,7 +495,7 @@ export function ExpenseDrawerForm() {
               />
 
               <Input
-                label={origemLancamento === 'recorrente' ? '1º Vencimento / Início' : 'Data de Vencimento'}
+                label={origemLancamento === 'recorrente' && !editingExpense ? '1º Vencimento / Início' : 'Data de Vencimento'}
                 type="date"
                 value={dataVencimento}
                 onChange={(e) => setDataVencimento(e.target.value)}
