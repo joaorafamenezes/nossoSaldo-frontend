@@ -125,7 +125,7 @@ interface AppState {
 
 const GROCERY_STORAGE_KEY = '@NossoSaldo:groceries';
 
-function normalizeGastoFromApi(gasto: any, categories: Categoria[], cards: CartaoCredito[]): Gasto {
+export function normalizeGastoFromApi(gasto: any, categories: Categoria[], cards: CartaoCredito[]): Gasto {
   const compRaw = gasto.competencia || gasto.dataVencimento || new Date().toISOString();
   const compStr = typeof compRaw === 'string'
     ? (compRaw.includes('T') ? compRaw.split('T')[0].substring(0, 7) + '-01' : compRaw.substring(0, 7) + '-01')
@@ -196,6 +196,19 @@ function normalizeGastoFromApi(gasto: any, categories: Categoria[], cards: Carta
     cartaoCreditoId: gasto.cartaoCreditoId || undefined,
     cartaoNome: gasto.cartaoCreditoDescricao || gasto.cartaoCredito?.descricao || card?.descricao,
     faturaCartaoId: gasto.faturaCartaoId || undefined,
+    recorrenciaPaiId: gasto.recorrenciaPaiId || undefined,
+    recorrenciaId: gasto.recorrenciaId || undefined,
+    dataInicioRecorrencia: gasto.dataInicioRecorrencia
+      ? (typeof gasto.dataInicioRecorrencia === 'string'
+          ? (gasto.dataInicioRecorrencia.includes('T') ? gasto.dataInicioRecorrencia.split('T')[0] : gasto.dataInicioRecorrencia.substring(0, 10))
+          : new Date(gasto.dataInicioRecorrencia).toISOString().substring(0, 10))
+      : undefined,
+    dataFimRecorrencia: gasto.dataFimRecorrencia
+      ? (typeof gasto.dataFimRecorrencia === 'string'
+          ? (gasto.dataFimRecorrencia.includes('T') ? gasto.dataFimRecorrencia.split('T')[0] : gasto.dataFimRecorrencia.substring(0, 10))
+          : new Date(gasto.dataFimRecorrencia).toISOString().substring(0, 10))
+      : undefined,
+    isVirtual: Boolean(gasto.isVirtual),
     lancamentosBase: normalizedLancamentos,
     createdAt: gasto.createdAt ? new Date(gasto.createdAt).toISOString() : new Date().toISOString(),
     updatedAt: gasto.updatedAt ? new Date(gasto.updatedAt).toISOString() : new Date().toISOString(),
@@ -724,11 +737,17 @@ export const useAppStore = create<AppState>((set, get) => ({
             const customDueDate = `${targetComp}-${targetDueParts[2] || '15'}`;
             const newCardId = 'cartaoCreditoId' in updates ? (updates.cartaoCreditoId || undefined) : existing.cartaoCreditoId;
             const newCard = newCardId ? state.cards.find((c) => c.id === newCardId) : undefined;
+            const materializedStatus = updates.status ?? 'pendente';
+            const materializedDataPagamento = updates.dataPagamento !== undefined
+              ? updates.dataPagamento
+              : (materializedStatus === 'pago' ? customDueDate : undefined);
             const materializedItem: Gasto = {
               ...existing,
               ...updates,
               id: `gst-rec-${seriesKey}-${targetComp}`,
               recorrenciaPaiId: seriesKey,
+              status: materializedStatus,
+              dataPagamento: materializedDataPagamento,
               competencia: `${targetComp}-01`,
               dataVencimento: customDueDate,
               cartaoCreditoId: newCardId || undefined,

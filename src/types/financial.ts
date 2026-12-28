@@ -55,6 +55,8 @@ export interface Gasto {
   cartaoNome?: string;
   faturaCartaoId?: string;
   recorrenciaPaiId?: string;
+  recorrenciaId?: string;
+  isVirtual?: boolean;
   dataInicioRecorrencia?: string;
   dataFimRecorrencia?: string;
   escopoEdicao?: EscopoEdicaoRecorrencia;
