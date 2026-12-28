@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { Gasto, Categoria, ResumoFinanceiro, StatusGasto, TipoGasto, LancamentoBase } from '../types/financial';
+import { DeleteExpenseOptions, Gasto, Categoria, ResumoFinanceiro, StatusGasto, TipoGasto, LancamentoBase } from '../types/financial';
 import { CartaoCredito, FaturaCartao } from '../types/cards';
 import { SupermarketItem } from '../types/supermarket';
 import { AiInsight, AiMessage, AiExpenseDraft, IaConfiguracao } from '../types/ai';
@@ -86,7 +86,7 @@ interface AppState {
   addExpense: (expense: Omit<Gasto, 'id' | 'createdAt' | 'updatedAt'>) => Promise<void>;
   addInstallmentSeries: (baseExpense: Omit<Gasto, 'id' | 'createdAt' | 'updatedAt'>, totalParcelas: number, valorPorParcela: number) => Promise<void>;
   updateExpense: (id: string, updates: Partial<Gasto>) => Promise<void>;
-  deleteExpense: (id: string) => Promise<void>;
+  deleteExpense: (id: string, options?: DeleteExpenseOptions) => Promise<void>;
   toggleExpenseStatus: (id: string, targetCompetencia?: string) => Promise<void>;
   toggleInstallmentStatus: (gastoId: string, installmentId: string) => Promise<void>;
   batchToggleStatus: (ids: string[], targetStatus: StatusGasto) => Promise<void>;
@@ -203,6 +203,7 @@ export function normalizeGastoFromApi(gasto: any, categories: Categoria[], cards
           ? (gasto.dataInicioRecorrencia.includes('T') ? gasto.dataInicioRecorrencia.split('T')[0] : gasto.dataInicioRecorrencia.substring(0, 10))
           : new Date(gasto.dataInicioRecorrencia).toISOString().substring(0, 10))
       : undefined,
+    competenciasExcluidas: Array.isArray(gasto.competenciasExcluidas) ? gasto.competenciasExcluidas : undefined,
     dataFimRecorrencia: gasto.dataFimRecorrencia
       ? (typeof gasto.dataFimRecorrencia === 'string'
           ? (gasto.dataFimRecorrencia.includes('T') ? gasto.dataFimRecorrencia.split('T')[0] : gasto.dataFimRecorrencia.substring(0, 10))
@@ -908,8 +909,22 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
   },
 
-  deleteExpense: async (id) => {
+  deleteExpense: async (id, options) => {
     const token = localStorage.getItem('@NossoSaldo:token');
+
+    if (options?.escopoExclusao) {
+      if (token) {
+        try {
+          await api.deleteExpense(token, id, options);
+          await get().loadApiData(token);
+        } catch (err) {
+          await get().loadApiData(token);
+          throw err;
+        }
+      }
+      return;
+    }
+
     set((state) => {
       let filtered = state.expenses.filter((e) => e.id !== id);
       if (id.startsWith('virtual-')) {

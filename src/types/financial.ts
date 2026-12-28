@@ -31,6 +31,29 @@ export interface LancamentoBase {
 }
 
 export type EscopoEdicaoRecorrencia = 'THIS_ONLY' | 'THIS_AND_FUTURE' | 'ALL_SERIES';
+export type EscopoExclusaoRecorrencia = 'THIS_ONLY' | 'THIS_AND_FUTURE' | 'ALL_UNPAID';
+export type AcaoMesesFuturosPagos = 'PRESERVE' | 'DELETE';
+
+export interface DeleteExpenseOptions {
+  escopoExclusao?: EscopoExclusaoRecorrencia;
+  targetCompetencia?: string;
+  acaoMesesFuturosPagos?: AcaoMesesFuturosPagos;
+  mesesFuturosPagosConfirmados?: string[];
+}
+
+export interface MesFuturoPagoInfo {
+  competencia: string;
+  valor: number;
+  dataPagamento: string | null;
+}
+
+export interface ContextoExclusaoRecorrencia {
+  isRecorrente: boolean;
+  targetCompetencia: string;
+  mesSelecionadoPago: boolean;
+  isCartaoCredito: boolean;
+  mesesFuturosPagos: MesFuturoPagoInfo[];
+}
 
 export interface Gasto {
   id: string;
@@ -59,6 +82,7 @@ export interface Gasto {
   isVirtual?: boolean;
   dataInicioRecorrencia?: string;
   dataFimRecorrencia?: string;
+  competenciasExcluidas?: string[];
   escopoEdicao?: EscopoEdicaoRecorrencia;
   targetCompetencia?: string;
   atualizarTodasParcelas?: boolean;

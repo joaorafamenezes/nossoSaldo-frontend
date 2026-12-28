@@ -393,6 +393,8 @@ export function getExpensesForCompetence<T extends {
   isVirtual?: boolean;
   dataInicioRecorrencia?: string;
   dataFimRecorrencia?: string;
+  competenciasExcluidas?: string[];
+  targetCompetencia?: string;
   descricao?: string;
   categoriaId?: string;
   responsavelId?: string;
@@ -502,13 +504,24 @@ export function getExpensesForCompetence<T extends {
       .sort();
     const startMonth = candidateStartMonths[0] || '';
 
-    const endMonth = seriesItems.find((i) => i.dataFimRecorrencia)?.dataFimRecorrencia?.substring(0, 7) || null;
+    const candidateEndMonths = seriesItems
+      .map((i) => (i.dataFimRecorrencia || '').substring(0, 7))
+      .filter((m) => /^\d{4}-\d{2}$/.test(m))
+      .sort();
+    const endMonth = candidateEndMonths[0] || null;
+    const excludedMonths = new Set<string>();
+    for (const item of seriesItems) {
+      if (Array.isArray(item.competenciasExcluidas)) {
+        for (const m of item.competenciasExcluidas) {
+          excludedMonths.add(m.substring(0, 7));
+        }
+      }
+    }
     const rootItem = seriesItems.find((i) => i.recorrenciaPaiId && i.id === i.recorrenciaPaiId);
 
     for (const targetMonth of targetMonths) {
-      // Verifica se a série está ativa neste mês
-      const isActive = (!startMonth || targetMonth >= startMonth) && (!endMonth || targetMonth <= endMonth);
-      if (!isActive) continue;
+      // Respeita meses explicitamente excluídos (CA-03, CA-09)
+      if (excludedMonths.has(targetMonth)) continue;
 
       // Busca o registro físico correspondente àquele mês específico (se houver)
       const exactMonthItem = seriesItems.find(
@@ -516,6 +529,12 @@ export function getExpensesForCompetence<T extends {
           (i.competencia && i.competencia.startsWith(targetMonth)) ||
           (i.dataVencimento && i.dataVencimento.startsWith(targetMonth))
       );
+
+      // Registros físicos preservados (ex.: meses futuros pagos após encerramento) continuam visíveis (CA-06, CA-07, CA-11).
+      if (!exactMonthItem) {
+        const isActive = (!startMonth || targetMonth >= startMonth) && (!endMonth || targetMonth <= endMonth);
+        if (!isActive) continue;
+      }
 
       // Prioriza o registro do mês; caso contrário, usa a raiz da série (quando ativa no mês) ou o registro anterior mais recente
       let templateItem: T | undefined;
@@ -548,8 +567,11 @@ export function getExpensesForCompetence<T extends {
       if (startDate && effectiveDueDate < startDate) continue;
       if (endDate && effectiveDueDate > endDate) continue;
 
-      // Emite exatamente 1 ocorrência para este mês
-      recurringResult.push(chosenItem);
+      // Emite exatamente 1 ocorrência para este mês, preservando a competência da ocorrência (CA-02 / BDD-03)
+      recurringResult.push({
+        ...chosenItem,
+        targetCompetencia: targetMonth,
+      });
     }
   }
 

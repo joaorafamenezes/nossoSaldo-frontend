@@ -261,15 +261,19 @@ describe('Confirmação de Exclusão de Lançamentos - CT001', () => {
       const deleteBtn = screen.getByTitle('Excluir Lançamento');
       fireEvent.click(deleteBtn);
 
-      expect(screen.getByText('Confirmar Exclusão')).toBeInTheDocument();
-      expect(screen.getByText('"Pensão Alimentícia"')).toBeInTheDocument();
+      expect(screen.getByText('Excluir Lançamento Recorrente')).toBeInTheDocument();
+      expect(screen.getAllByText('Pensão Alimentícia').length).toBeGreaterThanOrEqual(2);
 
-      const btnConfirmar = screen.getByRole('button', { name: /Sim, Excluir/i });
+      fireEvent.click(screen.getByLabelText(/Apenas este mês/i));
+      const btnConfirmar = screen.getByRole('button', { name: /Excluir apenas/i });
       fireEvent.click(btnConfirmar);
 
       await waitFor(() => {
         expect(deleteExpenseMock).toHaveBeenCalledTimes(1);
-        expect(deleteExpenseMock).toHaveBeenCalledWith('virtual-d6e8f82b-fb44-47d4-b8f2-63d946612dc9-2026-09');
+        expect(deleteExpenseMock).toHaveBeenCalledWith(
+          'virtual-d6e8f82b-fb44-47d4-b8f2-63d946612dc9-2026-09',
+          expect.objectContaining({ escopoExclusao: 'THIS_ONLY' })
+        );
       });
     });
   });
