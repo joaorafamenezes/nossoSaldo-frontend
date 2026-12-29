@@ -654,3 +654,49 @@ export async function markReleaseAsViewed(versao: string, token: string) {
 
   return parseResponse(response);
 }
+
+export async function fetchProfilePhotoBlob(token: string, userId?: string): Promise<Blob | null> {
+  const endpoint = userId
+    ? `${API_URL}/usuarios/${encodeURIComponent(userId)}/foto-perfil`
+    : `${API_URL}/usuarios/foto-perfil`;
+
+  const response = await fetch(endpoint, {
+    method: 'GET',
+    cache: 'no-store',
+    headers: {
+      'x-access-token': token,
+    },
+  });
+
+  if (!response.ok) {
+    return null;
+  }
+
+  return response.blob();
+}
+
+export async function uploadProfilePhoto(token: string, file: Blob, fileName: string) {
+  const formData = new FormData();
+  formData.append('foto', file, fileName);
+
+  const response = await fetch(`${API_URL}/usuarios/foto-perfil`, {
+    method: 'PUT',
+    headers: {
+      'x-access-token': token,
+    },
+    body: formData,
+  });
+
+  return parseResponse(response);
+}
+
+export async function deleteProfilePhoto(token: string) {
+  const response = await fetch(`${API_URL}/usuarios/foto-perfil`, {
+    method: 'DELETE',
+    headers: {
+      'x-access-token': token,
+    },
+  });
+
+  return parseResponse(response);
+}

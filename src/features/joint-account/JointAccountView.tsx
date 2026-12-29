@@ -3,6 +3,7 @@ import { useAppStore } from '../../stores/useAppStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { Card } from '../../components/ui/Card';
 import { MoneyDisplay } from '../../components/common/MoneyDisplay';
+import { UserAvatar } from '../../components/common/UserAvatar';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import {
@@ -309,8 +310,15 @@ export function JointAccountView() {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5 space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-zinc-300 flex items-center gap-1.5">
-                <User className="h-3.5 w-3.5 text-emerald-400" />
+              <span className="text-xs font-bold text-zinc-300 flex items-center gap-2">
+                <UserAvatar
+                  userId={jointInfo.usuario1.id}
+                  nome={partner1Name}
+                  hasPhoto={jointInfo.usuario1.id === user?.id ? user?.possuiFotoPerfil : jointInfo.usuario1.possuiFotoPerfil}
+                  photoVersion={jointInfo.usuario1.id === user?.id ? user?.fotoPerfilAtualizadaEm : jointInfo.usuario1.fotoPerfilAtualizadaEm}
+                  isCurrentUser={jointInfo.usuario1.id === user?.id}
+                  className="h-8 w-8 rounded-xl object-cover ring-1 ring-emerald-500/40 shrink-0"
+                />
                 {partner1Name}
               </span>
               <span className="text-[10px] text-zinc-500 font-mono">Parceiro 1</span>
@@ -323,8 +331,15 @@ export function JointAccountView() {
 
           <div className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5 space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-zinc-300 flex items-center gap-1.5">
-                <User className="h-3.5 w-3.5 text-indigo-400" />
+              <span className="text-xs font-bold text-zinc-300 flex items-center gap-2">
+                <UserAvatar
+                  userId={jointInfo.usuario2.id}
+                  nome={partner2Name}
+                  hasPhoto={jointInfo.usuario2.id === user?.id ? user?.possuiFotoPerfil : jointInfo.usuario2.possuiFotoPerfil}
+                  photoVersion={jointInfo.usuario2.id === user?.id ? user?.fotoPerfilAtualizadaEm : jointInfo.usuario2.fotoPerfilAtualizadaEm}
+                  isCurrentUser={jointInfo.usuario2.id === user?.id}
+                  className="h-8 w-8 rounded-xl object-cover ring-1 ring-indigo-500/40 shrink-0"
+                />
                 {partner2Name}
               </span>
               <span className="text-[10px] text-zinc-500 font-mono">Parceiro 2</span>

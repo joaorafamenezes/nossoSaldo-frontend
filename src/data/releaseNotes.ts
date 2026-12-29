@@ -15,10 +15,32 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '2.6.0',
+    date: '29 de Dezembro de 2026',
+    title: 'Personalize sua conta com foto de perfil',
+    isLatest: true,
+    items: [
+      {
+        type: 'feat',
+        badge: '🚀 Novidade',
+        title: 'Adicione, ajuste e troque sua foto de perfil',
+        description:
+          'Em Minha Conta, agora você pode escolher uma foto (JPEG, PNG ou WebP até 5 MB), ajustar o enquadramento quadrado e o zoom na pré-visualização antes de salvar e trocar ou excluir quando quiser. Quem ainda não escolheu uma foto usa automaticamente a imagem padrão do NossoSaldo.',
+      },
+      {
+        type: 'improvement',
+        badge: '✨ Experiência',
+        title: 'Identificação visual na Sidebar, Conta Conjunta e no celular',
+        description:
+          'Sua foto aparece imediatamente em Minha Conta, na barra lateral, nos cartões da Conta Conjunta (junto com a foto do seu parceiro ou parceira) e em um novo atalho no topo da tela no celular para abrir Minha Conta com um toque.',
+      },
+    ],
+  },
+  {
     version: '2.5.0',
     date: '28 de Dezembro de 2026',
     title: 'Escolha exatamente quais meses excluir em lançamentos recorrentes',
-    isLatest: true,
+    isLatest: false,
     items: [
       {
         type: 'feat',

@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { Usuario } from '../types/user';
 import { login as apiLogin, getProfile, createUser as apiCreateUser, requestPasswordReset as apiRequestReset } from '../services/api';
 import { useAppStore } from './useAppStore';
+import { useProfilePhotoStore } from './useProfilePhotoStore';
 
 interface AuthState {
   token: string | null;
@@ -15,6 +16,7 @@ interface AuthState {
   requestPasswordReset: (email: string) => Promise<void>;
   logout: () => void;
   loadSession: () => Promise<void>;
+  setUserPhotoState: (possuiFotoPerfil: boolean, fotoPerfilAtualizadaEm: string | null) => void;
 }
 
 const STORAGE_KEY = '@NossoSaldo:token';
@@ -30,6 +32,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   login: async (credentials) => {
     set({ isLoading: true, error: null });
     try {
+      useProfilePhotoStore.getState().clearAllPhotos();
       useAppStore.getState().resetStore();
       const { token } = await apiLogin(credentials);
       localStorage.setItem(STORAGE_KEY, token);
@@ -71,8 +74,21 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   logout: () => {
     localStorage.removeItem(STORAGE_KEY);
+    useProfilePhotoStore.getState().clearAllPhotos();
     useAppStore.getState().resetStore();
     set({ token: null, user: null, isAuthenticated: false, isLoading: false, isCheckingSession: false });
+  },
+
+  setUserPhotoState: (possuiFotoPerfil, fotoPerfilAtualizadaEm) => {
+    set((state) => ({
+      user: state.user
+        ? {
+            ...state.user,
+            possuiFotoPerfil,
+            fotoPerfilAtualizadaEm,
+          }
+        : null,
+    }));
   },
 
   loadSession: async () => {
@@ -90,6 +106,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     } catch (err) {
       console.warn('Sessão expirada ou inválida na API. Redirecionando para login.');
       localStorage.removeItem(STORAGE_KEY);
+      useProfilePhotoStore.getState().clearAllPhotos();
       useAppStore.getState().resetStore();
       set({ token: null, user: null, isAuthenticated: false, isLoading: false, isCheckingSession: false });
     }
