@@ -17,7 +17,15 @@ async function parseResponse(response: Response) {
   if (!response.ok) {
     const error = body?.error ?? body;
     const details = Array.isArray(error?.details) ? ` ${error.details.join(' ')}` : '';
-    throw new Error(error?.message ? `${error.message}${details}` : 'Erro ao comunicar com a API.');
+    const err = new Error(error?.message ? `${error.message}${details}` : 'Erro ao comunicar com a API.') as Error & {
+      code?: string;
+      details?: any;
+      status?: number;
+    };
+    err.code = error?.code;
+    err.details = error?.details;
+    err.status = response.status;
+    throw err;
   }
 
   if (body && typeof body === 'object' && 'data' in body) {
@@ -546,13 +554,42 @@ export async function reopenInstallment(token: string, installmentId: string) {
   return parseResponse(response);
 }
 
-export async function deleteExpense(token: string, expenseId: string) {
+export async function getExpenseDeleteContext(
+  token: string,
+  expenseId: string,
+  targetCompetencia?: string
+) {
+  const query = targetCompetencia
+    ? `?targetCompetencia=${encodeURIComponent(targetCompetencia)}`
+    : '';
+  const response = await fetch(`${API_URL}/gastos/${expenseId}/exclusao-contexto${query}`, {
+    method: 'GET',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-access-token': token,
+    },
+  });
+
+  return parseResponse(response);
+}
+
+export async function deleteExpense(
+  token: string,
+  expenseId: string,
+  options?: {
+    escopoExclusao?: 'THIS_ONLY' | 'THIS_AND_FUTURE' | 'ALL_UNPAID';
+    targetCompetencia?: string;
+    acaoMesesFuturosPagos?: 'PRESERVE' | 'DELETE';
+    mesesFuturosPagosConfirmados?: string[];
+  }
+) {
   const response = await fetch(`${API_URL}/gastos/${expenseId}`, {
     method: 'DELETE',
     headers: {
       'Content-Type': 'application/json',
       'x-access-token': token,
     },
+    ...(options ? { body: JSON.stringify(options) } : {}),
   });
 
   return parseResponse(response);
