@@ -22,6 +22,7 @@ import { Button } from '../ui/Button';
 import { cn } from '../../lib/utils';
 import { APP_NAME, APP_VERSION } from '../../config/appMeta';
 import { UserSettingsModal } from '../../features/auth/UserSettingsModal';
+import { UserAvatar } from '../common/UserAvatar';
 import { useReleaseStore } from '../../stores/useReleaseStore';
 
 interface NavItem {
@@ -182,9 +183,12 @@ export function Sidebar() {
             title="Abrir Configurações da Conta"
           >
             <div className="relative">
-              <img
-                src={user?.avatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80'}
-                alt={user?.nome || 'Usuário'}
+              <UserAvatar
+                userId={user?.id}
+                nome={user?.nome}
+                hasPhoto={user?.possuiFotoPerfil}
+                photoVersion={user?.fotoPerfilAtualizadaEm}
+                isCurrentUser
                 className="h-8 w-8 rounded-xl object-cover ring-1 ring-zinc-700 shrink-0"
               />
               {user?.perfil === 'ADMIN' && (
