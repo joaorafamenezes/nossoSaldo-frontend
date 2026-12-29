@@ -381,8 +381,8 @@ export const useAppStore = create<AppState>((set, get) => ({
           jointInfo = {
             id: acc.id,
             nomeConta: acc.nomeConta || 'Conta Conjunta',
-            usuario1: { id: acc.usuario1Id, nome: acc.usuario1?.nome || 'Usuário 1' },
-            usuario2: { id: acc.usuario2Id, nome: acc.usuario2?.nome || 'Usuário 2' },
+            usuario1: { id: acc.usuario1Id, nome: acc.usuario1?.nome || 'Usuário 1', possuiFotoPerfil: Boolean(acc.usuario1?.possuiFotoPerfil), fotoPerfilAtualizadaEm: acc.usuario1?.fotoPerfilAtualizadaEm ?? null },
+            usuario2: { id: acc.usuario2Id, nome: acc.usuario2?.nome || 'Usuário 2', possuiFotoPerfil: Boolean(acc.usuario2?.possuiFotoPerfil), fotoPerfilAtualizadaEm: acc.usuario2?.fotoPerfilAtualizadaEm ?? null },
             proporcaoDivisao: acc.proporcaoDivisao ?? 0.5,
             totalCompartilhadoMes: 0,
             totalPagoUsuario1: 0,

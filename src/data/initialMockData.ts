@@ -1,3 +1,4 @@
+import { DEFAULT_USER_AVATAR } from '../lib/profilePhoto';
 import { Categoria, Gasto } from '../types/financial';
 import { CartaoCredito, FaturaCartao } from '../types/cards';
 import { SupermarketItem, CategoriaCorredorInfo, CorredorSupermercado } from '../types/supermarket';
@@ -8,7 +9,7 @@ export const INITIAL_USER: Usuario = {
   id: 'usr-1',
   nome: 'João Ricardo',
   email: 'joao@nossosaldo.com.br',
-  avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
+  avatarUrl: DEFAULT_USER_AVATAR,
   contaConjuntaAtiva: true,
   parceiroNome: 'Camila Silva',
   parceiroEmail: 'camila@nossosaldo.com.br',

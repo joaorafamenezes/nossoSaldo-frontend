@@ -1,6 +1,8 @@
 import * as React from 'react';
 import { createPortal } from 'react-dom';
 import { useAuthStore } from '../../stores/useAuthStore';
+import { UserAvatar } from '../../components/common/UserAvatar';
+import { ProfilePhotoSection } from './ProfilePhotoSection';
 import { useAppStore } from '../../stores/useAppStore';
 import { useThemeStore } from '../../stores/useThemeStore';
 import { Button } from '../../components/ui/Button';
@@ -146,6 +148,33 @@ export function UserSettingsModal({ isOpen, onClose, defaultTab = 'account' }: U
     }
   }, [isOpen, defaultTab]);
 
+  // Fecha o modal com Esc; desmontar descarta a seleção de foto ainda não salva
+  const onCloseRef = React.useRef(onClose);
+  React.useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
+  React.useEffect(() => {
+    if (!isOpen) return;
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+
+    let closedByEscape = false;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return;
+      event.preventDefault();
+      closedByEscape = true;
+      onCloseRef.current();
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+      if (closedByEscape && previousFocus?.isConnected) {
+        previousFocus.focus();
+      }
+    };
+  }, [isOpen]);
+
   // Load backend AI status on modal open
   React.useEffect(() => {
     if (isOpen && token) {
@@ -271,9 +300,12 @@ export function UserSettingsModal({ isOpen, onClose, defaultTab = 'account' }: U
             {/* User Profile Summary Header */}
             <div className="flex items-center gap-3 pb-4 border-b border-zinc-800/80">
               <div className="relative">
-                <img
-                  src={user?.avatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80'}
-                  alt={user?.nome || 'Usuário'}
+                <UserAvatar
+                  userId={user?.id}
+                  nome={user?.nome}
+                  hasPhoto={user?.possuiFotoPerfil}
+                  photoVersion={user?.fotoPerfilAtualizadaEm}
+                  isCurrentUser
                   className="h-11 w-11 rounded-2xl object-cover ring-2 ring-emerald-500/40 shrink-0"
                 />
                 {isAdmin && (
@@ -408,6 +440,8 @@ export function UserSettingsModal({ isOpen, onClose, defaultTab = 'account' }: U
             {/* TAB 1: DADOS DA CONTA */}
             {activeTab === 'account' && (
               <div className="space-y-6 max-w-xl">
+                <ProfilePhotoSection resetTrigger={`${isOpen}-${activeTab}`} />
+
                 {/* Account Details Box */}
                 <div className="rounded-2xl border border-zinc-800 bg-zinc-900/40 p-5 space-y-4">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
