@@ -15,10 +15,32 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '2.5.0',
+    date: '28 de Dezembro de 2026',
+    title: 'Escolha exatamente quais meses excluir em lançamentos recorrentes',
+    isLatest: true,
+    items: [
+      {
+        type: 'feat',
+        badge: '🚀 Novidade',
+        title: 'Exclusão de recorrências com escolha de escopo',
+        description:
+          'Ao excluir uma despesa ou receita recorrente em Categorias, Tabela, Grade ou no modal da categoria, agora você escolhe se deseja remover apenas este mês, deste mês em diante ou todas as vigências não pagas — sem correr o risco de apagar a série inteira sem querer.',
+      },
+      {
+        type: 'improvement',
+        badge: '🛡️ Proteção de pagamentos',
+        title: 'Meses já pagos ficam protegidos',
+        description:
+          'Se o mês selecionado já estiver pago, o sistema avisa e bloqueia a exclusão até você reabrir o pagamento. Ao excluir deste mês em diante quando houver meses futuros já pagos, você escolhe na mesma janela se deseja preservá-los ou excluí-los.',
+      },
+    ],
+  },
+  {
     version: '2.4.0',
     date: '26 de Dezembro de 2026',
     title: 'Saiba quando a parcela do mês foi paga sem abrir o parcelamento',
-    isLatest: true,
+    isLatest: false,
     items: [
       {
         type: 'feat',

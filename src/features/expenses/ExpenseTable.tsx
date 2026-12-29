@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Gasto, StatusGasto } from '../../types/financial';
+import { Gasto, StatusGasto , DeleteExpenseOptions } from '../../types/financial';
 import { useAppStore } from '../../stores/useAppStore';
 import { CategoryBadge } from '../../components/common/CategoryBadge';
 import { ExpenseStatusModal } from './ExpenseStatusModal';
@@ -45,14 +45,20 @@ export function ExpenseTable({
   const [expenseToDelete, setExpenseToDelete] = React.useState<Gasto | null>(null);
   const [expandedParcelas, setExpandedParcelas] = React.useState<Record<string, boolean>>({});
 
-  const handleConfirmDelete = async (expense?: Gasto) => {
+  const handleConfirmDelete = async (expense?: Gasto, options?: DeleteExpenseOptions) => {
     const target = expense || expenseToDelete;
     if (!target) return;
     try {
-      await deleteExpense(target.id);
+      await (options ? deleteExpense(target.id, options) : deleteExpense(target.id));
       toast.success(`Lançamento "${target.descricao}" excluído com sucesso!`);
     } catch (err: any) {
-      toast.error(err?.message || 'Erro ao excluir lançamento.');
+      const handledInModal =
+        err?.code === 'MES_SELECIONADO_PAGO' ||
+        err?.code === 'FUTUROS_PAGOS_REQUER_ESCOLHA' ||
+        err?.code === 'FUTUROS_PAGOS_DESATUALIZADOS';
+      if (!handledInModal) {
+        toast.error(err?.message || 'Erro ao excluir lançamento.');
+      }
       throw err;
     }
   };
@@ -484,6 +490,7 @@ export function ExpenseTable({
 
     <ExpenseDeleteModal
       expense={expenseToDelete}
+      targetCompetencia={expenseToDelete?.targetCompetencia || selectedCompetencia}
       isOpen={!!expenseToDelete}
       onClose={() => setExpenseToDelete(null)}
       onConfirm={handleConfirmDelete}
