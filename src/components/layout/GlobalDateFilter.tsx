@@ -128,14 +128,14 @@ export function GlobalDateFilter() {
   const isCurrentlyCurrentMonth = isCurrentCompetencia(selectedCompetencia) && !isCustomActive;
 
   return (
-    <div className="relative inline-flex items-center gap-1.5" ref={containerRef}>
+    <div className="relative inline-flex items-center gap-1.5 max-md:flex max-md:min-w-0 max-md:max-w-full max-md:gap-0.5" ref={containerRef}>
       {/* 1-Click Navigation Control Group: [ < ] [ 📅 Competência ▾ ] [ > ] */}
-      <div className="flex items-center rounded-xl border border-zinc-800 bg-zinc-900/90 p-0.5 shadow-sm transition-all focus-within:border-emerald-500/50">
+      <div className="flex items-center rounded-xl border border-zinc-800 bg-zinc-900/90 p-0.5 max-md:min-w-0 max-md:flex-1 max-md:justify-between shadow-sm transition-all focus-within:border-emerald-500/50">
         {/* 1-Click Previous Month Button */}
         <button
           type="button"
           onClick={handlePrevMonth}
-          className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-white transition-colors focus:outline-none focus:ring-1 focus:ring-emerald-500"
+          className="rounded-lg p-1.5 max-sm:flex max-sm:h-8 max-sm:w-6 max-sm:shrink-0 max-sm:items-center max-sm:justify-center max-sm:p-0 text-zinc-400 hover:bg-zinc-800 hover:text-white transition-colors focus:outline-none focus:ring-1 focus:ring-emerald-500"
           title="Mês anterior (1 clique)"
           aria-label="Mês anterior"
         >
@@ -146,7 +146,7 @@ export function GlobalDateFilter() {
         <button
           type="button"
           onClick={() => setIsOpen(!isOpen)}
-          className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs md:text-sm font-semibold transition-all focus:outline-none ${
+          className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs md:text-sm max-md:h-8 max-md:min-w-0 max-md:justify-center max-md:gap-1 max-md:px-1 font-semibold transition-all focus:outline-none ${
             isCustomActive
               ? 'bg-amber-500/10 text-amber-300 hover:bg-amber-500/20'
               : isOpen
@@ -155,22 +155,34 @@ export function GlobalDateFilter() {
           }`}
           aria-expanded={isOpen}
           aria-haspopup="dialog"
+          aria-label={
+            isCustomActive
+              ? `${formatDate(customStartDate)} até ${formatDate(customEndDate)}`
+              : getCompetenciaDisplay(selectedCompetencia) || undefined
+          }
           title="Selecionar mês ou personalizar intervalo de datas"
         >
           {isCustomActive ? (
-            <CalendarRange className="h-3.5 w-3.5 text-amber-400 shrink-0" />
+            <CalendarRange className="h-3.5 w-3.5 text-amber-400 shrink-0 max-sm:hidden" />
           ) : (
-            <Calendar className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+            <Calendar className="h-3.5 w-3.5 text-emerald-400 shrink-0 max-sm:hidden" />
           )}
 
-          <span>
+          <span className="md:hidden min-w-0 truncate whitespace-nowrap" aria-hidden="true">
+            {isCustomActive
+              ? `${formatDate(customStartDate).slice(0, 5)} – ${formatDate(customEndDate).slice(0, 5)}`
+              : selectedCompetencia
+                ? `${MONTH_ABBR_PT[selectedMonth - 1]}/${selectedYear}`
+                : ''}
+          </span>
+          <span data-periodo="completo" className="hidden md:inline">
             {isCustomActive
               ? `${formatDate(customStartDate)} até ${formatDate(customEndDate)}`
               : getCompetenciaDisplay(selectedCompetencia)}
           </span>
 
           <ChevronDown
-            className={`h-3.5 w-3.5 text-zinc-400 transition-transform duration-200 ${
+            className={`h-3.5 w-3.5 shrink-0 text-zinc-400 transition-transform duration-200 max-sm:hidden ${
               isOpen ? 'rotate-180 text-emerald-400' : ''
             }`}
           />
@@ -180,7 +192,7 @@ export function GlobalDateFilter() {
         <button
           type="button"
           onClick={handleNextMonth}
-          className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-white transition-colors focus:outline-none focus:ring-1 focus:ring-emerald-500"
+          className="rounded-lg p-1.5 max-sm:flex max-sm:h-8 max-sm:w-6 max-sm:shrink-0 max-sm:items-center max-sm:justify-center max-sm:p-0 text-zinc-400 hover:bg-zinc-800 hover:text-white transition-colors focus:outline-none focus:ring-1 focus:ring-emerald-500"
           title="Próximo mês (1 clique)"
           aria-label="Próximo mês"
         >
@@ -193,8 +205,9 @@ export function GlobalDateFilter() {
         <button
           type="button"
           onClick={clearCustomDateRange}
-          className="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800 transition-colors"
+          className="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800 transition-colors shrink-0 max-sm:p-1"
           title="Voltar para visualização por mês"
+          aria-label="Voltar para visualização por mês"
         >
           <X className="h-3.5 w-3.5" />
         </button>
@@ -205,17 +218,18 @@ export function GlobalDateFilter() {
         <button
           type="button"
           onClick={handleGoCurrentMonth}
-          className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 rounded-lg transition-all shadow-sm"
+          className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 rounded-lg transition-all shadow-sm max-md:h-9 max-md:w-9 max-md:shrink-0 max-md:justify-center max-md:p-0"
           title="Voltar para o Mês Atual em 1 clique"
+          aria-label="Voltar para o Mês Atual"
         >
           <RotateCcw className="h-3 w-3" />
-          <span>Mês Atual</span>
+          <span className="max-md:sr-only">Mês Atual</span>
         </button>
       )}
 
       {/* Popover / Dropdown Modal */}
       {isOpen && (
-        <div className="absolute left-0 top-full mt-2 w-80 sm:w-[370px] rounded-2xl border border-zinc-700/80 bg-zinc-950 p-4 shadow-2xl z-50 animate-in fade-in zoom-in-95 duration-150 backdrop-blur-xl">
+        <div className="absolute left-0 top-full mt-2 w-80 max-md:max-w-[calc(100vw-20px)] sm:w-[370px] rounded-2xl border border-zinc-700/80 bg-zinc-950 p-4 shadow-2xl z-50 animate-in fade-in zoom-in-95 duration-150 backdrop-blur-xl">
           {/* Header with Mode Tabs */}
           <div className="flex items-center justify-between pb-3 border-b border-zinc-800">
             <span className="text-xs font-bold uppercase tracking-wider text-zinc-400">

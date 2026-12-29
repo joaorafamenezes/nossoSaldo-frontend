@@ -148,6 +148,33 @@ export function UserSettingsModal({ isOpen, onClose, defaultTab = 'account' }: U
     }
   }, [isOpen, defaultTab]);
 
+  // Fecha o modal com Esc; desmontar descarta a seleção de foto ainda não salva
+  const onCloseRef = React.useRef(onClose);
+  React.useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
+  React.useEffect(() => {
+    if (!isOpen) return;
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+
+    let closedByEscape = false;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return;
+      event.preventDefault();
+      closedByEscape = true;
+      onCloseRef.current();
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+      if (closedByEscape && previousFocus?.isConnected) {
+        previousFocus.focus();
+      }
+    };
+  }, [isOpen]);
+
   // Load backend AI status on modal open
   React.useEffect(() => {
     if (isOpen && token) {

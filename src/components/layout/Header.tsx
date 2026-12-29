@@ -31,9 +31,9 @@ export function Header() {
 
   return (
     <>
-      <header className="sticky top-0 z-20 flex h-16 w-full items-center justify-between border-b border-zinc-800 bg-zinc-950/80 px-4 md:px-6 backdrop-blur-xl">
+      <header className="sticky top-0 z-20 flex h-16 w-full items-center justify-between border-b border-zinc-800 bg-zinc-950/80 px-4 md:px-6 max-md:gap-1.5 max-md:px-2.5 backdrop-blur-xl">
         {/* Left: Global Period / Date Filter */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 max-md:min-w-0 max-md:flex-1">
           <GlobalDateFilter />
         </div>
 
@@ -50,10 +50,10 @@ export function Header() {
         </button>
 
         {/* Right: Actions (Privacy, Theme, AI Copilot, New Expense, Mobile Account) */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 max-md:shrink-0 max-md:gap-1.5">
           <button
             onClick={togglePrivacyMode}
-            className="flex h-9 w-9 items-center justify-center rounded-xl border border-zinc-800 bg-zinc-900 text-zinc-400 hover:text-zinc-100 transition-colors"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-zinc-800 bg-zinc-900 text-zinc-400 hover:text-zinc-100 transition-colors"
             title={isPrivacyMode ? 'Revelar Valores' : 'Ocultar Valores (Modo Privacidade)'}
           >
             {isPrivacyMode ? <EyeOff className="h-4 w-4 text-amber-400" /> : <Eye className="h-4 w-4" />}
@@ -61,7 +61,7 @@ export function Header() {
 
           <button
             onClick={toggleTheme}
-            className="flex h-9 w-9 items-center justify-center rounded-xl border border-zinc-800 bg-zinc-900 text-zinc-400 hover:text-zinc-100 transition-colors"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-zinc-800 bg-zinc-900 text-zinc-400 hover:text-zinc-100 transition-colors"
             title="Alternar Tema"
           >
             {theme === 'dark' ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4 text-indigo-400" />}
@@ -81,11 +81,12 @@ export function Header() {
             variant="primary"
             size="sm"
             onClick={() => openNewExpense()}
-            className="text-xs font-bold shadow-glow-emerald"
+            aria-label="Novo Lançamento"
+            title="Novo Lançamento"
+            className="text-xs font-bold shadow-glow-emerald max-md:shrink-0 max-sm:h-9 max-sm:w-9 max-sm:p-0"
           >
-            <PlusCircle className="h-3.5 w-3.5 mr-1" />
+            <PlusCircle className="h-3.5 w-3.5 mr-1 max-sm:mr-0" />
             <span className="hidden sm:inline">Novo Lançamento</span>
-            <span className="sm:hidden">Novo</span>
           </Button>
 
           <button
@@ -93,7 +94,7 @@ export function Header() {
             onClick={() => setIsAccountModalOpen(true)}
             aria-label="Abrir Minha Conta"
             title="Minha Conta"
-            className="relative flex md:hidden h-9 w-9 items-center justify-center rounded-xl border border-zinc-800 bg-zinc-900 p-0.5 hover:border-emerald-500/50 transition-colors"
+            className="relative flex md:hidden shrink-0 h-9 w-9 items-center justify-center rounded-xl border border-zinc-800 bg-zinc-900 p-0.5 hover:border-emerald-500/50 transition-colors"
           >
             <UserAvatar
               userId={user?.id}
