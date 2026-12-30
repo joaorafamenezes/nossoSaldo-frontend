@@ -15,10 +15,32 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '2.7.0',
+    date: '30 de Dezembro de 2026',
+    title: 'Assistente financeiro de IA mais seguro e com novas consultas',
+    isLatest: true,
+    items: [
+      {
+        type: 'feat',
+        badge: '🚀 Novidade',
+        title: 'Novas consultas financeiras direto pelo chat',
+        description:
+          'Agora você pode perguntar ao assistente sobre evolução mensal, comparativo entre meses, quem gastou mais na conta conjunta, projeção anual, insights de gargalos, detalhes de um lançamento, recorrências (incluindo meses previstos) e dados da conta conjunta.',
+      },
+      {
+        type: 'improvement',
+        badge: '🛡️ Segurança',
+        title: 'Mais proteção e privacidade nos seus dados financeiros',
+        description:
+          'O assistente consulta apenas os dados da sua conta e os lançamentos compartilhados na conta conjunta ativa, ocultando itens privados do parceiro na fatura e restringindo a configuração do provedor de IA (OpenAI) apenas a administradores.',
+      },
+    ],
+  },
+  {
     version: '2.6.0',
     date: '29 de Dezembro de 2026',
     title: 'Personalize sua conta com foto de perfil',
-    isLatest: true,
+    isLatest: false,
     items: [
       {
         type: 'feat',

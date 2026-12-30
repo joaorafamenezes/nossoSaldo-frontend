@@ -66,59 +66,6 @@ const PROVIDERS: {
     keyPrefix: 'sk-',
     keyPlaceholder: 'sk-proj-...',
   },
-  {
-    id: 'gemini',
-    label: 'Google Gemini',
-    icon: '✨',
-    badge: 'Rápido',
-    desc: 'Modelos multimodais Google com altíssima velocidade',
-    models: [
-      { id: 'gemini-2.0-flash', name: 'Gemini 2.0 Flash', tag: 'Ultra Baixa Latência' },
-      { id: 'gemini-1.5-pro', name: 'Gemini 1.5 Pro', tag: 'Raciocínio Complexo' },
-      { id: 'gemini-1.5-flash', name: 'Gemini 1.5 Flash', tag: 'Econômico' },
-    ],
-    keyPrefix: 'AIza',
-    keyPlaceholder: 'AIzaSy...',
-  },
-  {
-    id: 'anthropic',
-    label: 'Claude (Anthropic)',
-    icon: '🧠',
-    badge: 'Especialista',
-    desc: 'Modelos Claude para análises profundas e orçamentos',
-    models: [
-      { id: 'claude-3-5-sonnet', name: 'Claude 3.5 Sonnet', tag: 'Análise Avançada' },
-      { id: 'claude-3-5-haiku', name: 'Claude 3.5 Haiku', tag: 'Ágil e Econômico' },
-    ],
-    keyPrefix: 'sk-ant-',
-    keyPlaceholder: 'sk-ant-api03-...',
-  },
-  {
-    id: 'groq',
-    label: 'Groq LPU',
-    icon: '⚡',
-    badge: 'Ultra-rápido',
-    desc: 'Processamento instantâneo via chips LPU especializados',
-    models: [
-      { id: 'llama-3.3-70b-versatile', name: 'Llama 3.3 70B', tag: 'Alta Performance' },
-      { id: 'mixtral-8x7b-32768', name: 'Mixtral 8x7B', tag: 'Contexto Amplo' },
-    ],
-    keyPrefix: 'gsk_',
-    keyPlaceholder: 'gsk_...',
-  },
-  {
-    id: 'ollama',
-    label: 'Ollama (Local)',
-    icon: '🦙',
-    badge: 'Self-hosted',
-    desc: 'Modelos executados diretamente no seu servidor local',
-    models: [
-      { id: 'llama3:latest', name: 'Llama 3 Local', tag: 'Privacidade Total' },
-      { id: 'mistral:latest', name: 'Mistral Local', tag: 'Sem custo de API' },
-    ],
-    keyPrefix: '',
-    keyPlaceholder: 'http://localhost:11434 ou token local',
-  },
 ];
 
 export function UserSettingsModal({ isOpen, onClose, defaultTab = 'account' }: UserSettingsModalProps) {
