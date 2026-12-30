@@ -73,8 +73,10 @@ export function UserSettingsModal({ isOpen, onClose, defaultTab = 'account' }: U
   const { iaConfig, updateIaConfig, isPrivacyMode, togglePrivacyMode } = useAppStore();
   const { theme, toggleTheme } = useThemeStore();
 
-  const [activeTab, setActiveTab] = React.useState<TabType>(defaultTab);
+  const [selectedTab, setActiveTab] = React.useState<TabType>(defaultTab);
   const isAdmin = user?.perfil === 'ADMIN';
+  // A configuração de IA é exclusiva de administradores, mesmo ao abrir a aba diretamente.
+  const activeTab: TabType = selectedTab === 'ai' && !isAdmin ? 'account' : selectedTab;
 
   // AI Configuration State
   const [selectedProvider, setSelectedProvider] = React.useState<IaProvedor>((iaConfig.provedor as IaProvedor) || 'openai');
@@ -156,7 +158,7 @@ export function UserSettingsModal({ isOpen, onClose, defaultTab = 'account' }: U
 
   const handleSaveAi = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!token) return;
+    if (!token || !isAdmin) return;
 
     const payloadKey = apiKeyInput.trim()
       ? apiKeyInput.trim()
@@ -192,7 +194,7 @@ export function UserSettingsModal({ isOpen, onClose, defaultTab = 'account' }: U
   };
 
   const handleRemoveAi = async () => {
-    if (!token) return;
+    if (!token || !isAdmin) return;
     if (!confirm('Deseja realmente desconectar o provedor global de IA?')) return;
 
     try {
@@ -313,24 +315,26 @@ export function UserSettingsModal({ isOpen, onClose, defaultTab = 'account' }: U
                 <ChevronRight className="h-3.5 w-3.5 opacity-40" />
               </button>
 
-              <button
-                onClick={() => setActiveTab('ai')}
-                className={`w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all ${
-                  activeTab === 'ai'
-                    ? 'bg-indigo-950/40 text-indigo-300 shadow-sm border border-indigo-500/40'
-                    : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900/60'
-                }`}
-              >
-                <div className="flex items-center gap-2.5">
-                  <Sparkles className={`h-4 w-4 ${activeTab === 'ai' ? 'text-indigo-400' : 'text-zinc-400'}`} />
-                  <span>Inteligência Artificial</span>
-                </div>
-                {isAdmin && (
-                  <span className="rounded bg-amber-500/20 text-amber-400 text-[9px] font-mono px-1.5 py-0.2 font-bold">
-                    ADMIN
-                  </span>
-                )}
-              </button>
+              {isAdmin && (
+                <button
+                  onClick={() => setActiveTab('ai')}
+                  className={`w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all ${
+                    activeTab === 'ai'
+                      ? 'bg-indigo-950/40 text-indigo-300 shadow-sm border border-indigo-500/40'
+                      : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900/60'
+                  }`}
+                >
+                  <div className="flex items-center gap-2.5">
+                    <Sparkles className={`h-4 w-4 ${activeTab === 'ai' ? 'text-indigo-400' : 'text-zinc-400'}`} />
+                    <span>Inteligência Artificial</span>
+                  </div>
+                  {isAdmin && (
+                    <span className="rounded bg-amber-500/20 text-amber-400 text-[9px] font-mono px-1.5 py-0.2 font-bold">
+                      ADMIN
+                    </span>
+                  )}
+                </button>
+              )}
 
               <button
                 onClick={() => setActiveTab('preferences')}
@@ -368,7 +372,7 @@ export function UserSettingsModal({ isOpen, onClose, defaultTab = 'account' }: U
               <p className="text-xs text-zinc-400 mt-0.5">
                 {activeTab === 'account' && 'Gerencie seus dados de identificação e permissões de acesso.'}
                 {activeTab === 'security' && 'Mantenha sua conta segura alterando sua senha periodicamente.'}
-                {activeTab === 'ai' && (isAdmin ? 'Configuração global do provedor e modelo de IA para o sistema.' : 'Status do Copilot Financeiro integrado à sua conta.')}
+                {activeTab === 'ai' && 'Configuração global do provedor e modelo de IA para o sistema.'}
                 {activeTab === 'preferences' && 'Personalize temas visuais e opções de privacidade.'}
               </p>
             </div>
@@ -515,201 +519,172 @@ export function UserSettingsModal({ isOpen, onClose, defaultTab = 'account' }: U
             )}
 
             {/* TAB 3: INTELIGÊNCIA ARTIFICIAL & LLM */}
-            {activeTab === 'ai' && (
+            {activeTab === 'ai' && isAdmin && (
               <div className="space-y-6 max-w-2xl">
-                {isAdmin ? (
-                  /* Admin Global AI Configuration */
-                  <form onSubmit={handleSaveAi} className="space-y-6">
-                    {/* Global Admin Banner */}
-                    <div className="rounded-2xl border border-amber-500/30 bg-amber-950/20 p-4 flex items-start gap-3 text-xs text-amber-200 leading-relaxed">
-                      <Shield className="h-5 w-5 text-amber-400 shrink-0 mt-0.5" />
-                      <div>
-                        <strong className="font-bold text-amber-300 block mb-0.5">
-                          Configuração Global do Sistema
-                        </strong>
-                        Como Administrador, o provedor e a chave de API cadastrados aqui serão utilizados por <strong>todos os usuários</strong> do NossoSaldo para análises no Copilot Financeiro.
-                      </div>
-                    </div>
-
-                    {/* Step 1: Provider Selector */}
+                <form onSubmit={handleSaveAi} className="space-y-6">
+                  {/* Global Admin Banner */}
+                  <div className="rounded-2xl border border-amber-500/30 bg-amber-950/20 p-4 flex items-start gap-3 text-xs text-amber-200 leading-relaxed">
+                    <Shield className="h-5 w-5 text-amber-400 shrink-0 mt-0.5" />
                     <div>
-                      <label className="block text-xs font-bold uppercase tracking-wider text-zinc-300 mb-3">
-                        1. Selecione o Provedor de LLM
-                      </label>
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                        {PROVIDERS.map((prov) => {
-                          const isSelected = selectedProvider === prov.id;
-                          return (
-                            <button
-                              key={prov.id}
-                              type="button"
-                              onClick={() => handleProviderSelect(prov.id)}
-                              className={`p-3.5 rounded-2xl border text-left transition-all flex flex-col justify-between gap-2 ${
-                                isSelected
-                                  ? 'border-indigo-500 bg-indigo-950/30 ring-1 ring-indigo-500/60 shadow-glow-sm'
-                                  : 'border-zinc-800 bg-zinc-900/40 hover:border-zinc-700 text-zinc-400'
-                              }`}
-                            >
-                              <div className="flex items-center justify-between w-full">
-                                <span className="text-2xl">{prov.icon}</span>
-                                <span className={`text-[10px] font-mono font-bold px-1.5 py-0.5 rounded-md ${
-                                  isSelected ? 'bg-indigo-500/20 text-indigo-300' : 'bg-zinc-800 text-zinc-400'
-                                }`}>
-                                  {prov.badge}
-                                </span>
-                              </div>
-                              <div>
-                                <p className={`text-xs font-bold ${isSelected ? 'text-indigo-200' : 'text-zinc-200'}`}>
-                                  {prov.label}
-                                </p>
-                                <p className="text-[10px] text-zinc-500 line-clamp-1 mt-0.5">{prov.desc}</p>
-                              </div>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    {/* Step 2: Model Selector */}
-                    <div>
-                      <label className="block text-xs font-bold uppercase tracking-wider text-zinc-300 mb-2.5">
-                        2. Modelo ({currentProviderConfig.label})
-                      </label>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                        {currentProviderConfig.models.map((mod) => {
-                          const isSelected = selectedModel === mod.id;
-                          return (
-                            <button
-                              key={mod.id}
-                              type="button"
-                              onClick={() => setSelectedModel(mod.id)}
-                              className={`p-3 rounded-xl border text-left transition-all flex items-center justify-between ${
-                                isSelected
-                                  ? 'border-indigo-500 bg-indigo-950/40 text-indigo-200 ring-1 ring-indigo-500'
-                                  : 'border-zinc-800 bg-zinc-900/40 hover:border-zinc-700 text-zinc-300'
-                              }`}
-                            >
-                              <div className="space-y-0.5 min-w-0 pr-2">
-                                <p className="text-xs font-bold font-mono text-zinc-100 truncate">{mod.name}</p>
-                                <p className="text-[10px] text-zinc-400">{mod.tag}</p>
-                              </div>
-                              {isSelected && <CheckCircle2 className="h-4 w-4 text-indigo-400 shrink-0" />}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    {/* Step 3: API Key */}
-                    <div>
-                      <div className="flex items-center justify-between mb-2">
-                        <label className="text-xs font-bold uppercase tracking-wider text-zinc-300">
-                          3. Chave de API ({currentProviderConfig.label})
-                        </label>
-                        {iaConfig.apiKeyCadastrada && (
-                          <span className="text-[10px] font-mono text-emerald-400 flex items-center gap-1 font-bold">
-                            <CheckCircle2 className="h-3 w-3" />
-                            Chave Ativa e Criptografada
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="relative">
-                        <Key className="absolute left-3.5 top-3 h-4 w-4 text-zinc-500" />
-                        <Input
-                          type={showApiKey ? 'text' : 'password'}
-                          placeholder={
-                            iaConfig.apiKeyCadastrada
-                              ? '•••••••••••••••••••••••• (Chave salva no servidor)'
-                              : currentProviderConfig.keyPlaceholder
-                          }
-                          value={apiKeyInput}
-                          onChange={(e) => setApiKeyInput(e.target.value)}
-                          className="pl-9 pr-10 font-mono text-xs text-zinc-200 bg-zinc-900 border-zinc-800"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setShowApiKey(!showApiKey)}
-                          className="absolute right-3 top-3 text-zinc-500 hover:text-zinc-300"
-                        >
-                          {showApiKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* Encryption Notice */}
-                    <div className="rounded-xl border border-emerald-500/20 bg-emerald-950/15 p-3 flex items-start gap-2.5 text-xs text-emerald-300">
-                      <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-400 mt-0.5" />
-                      <p className="leading-relaxed text-[11px]">
-                        Sua chave é protegida com criptografia <strong>AES-256-GCM</strong> no banco de dados e nunca é exposta publicamente.
-                      </p>
-                    </div>
-
-                    {/* Action Buttons */}
-                    <div className="pt-3 border-t border-zinc-800 flex items-center justify-between gap-3">
-                      {iaConfig.apiKeyCadastrada ? (
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={handleRemoveAi}
-                          className="text-xs text-rose-400 border-rose-500/30 hover:bg-rose-500/10"
-                        >
-                          <Trash2 className="h-3.5 w-3.5 mr-1" />
-                          Desconectar IA
-                        </Button>
-                      ) : (
-                        <div />
-                      )}
-
-                      <Button
-                        type="submit"
-                        variant="ai"
-                        size="sm"
-                        disabled={isSavingAi}
-                        className="text-xs font-bold shadow-glow-sm"
-                      >
-                        {isSavingAi ? (
-                          <>
-                            <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />
-                            Salvando Conexão...
-                          </>
-                        ) : (
-                          <>
-                            <Sparkles className="h-3.5 w-3.5 mr-1.5" />
-                            Salvar e Ativar Globalmente
-                          </>
-                        )}
-                      </Button>
-                    </div>
-                  </form>
-                ) : (
-                  /* Standard User Informative View */
-                  <div className="space-y-4">
-                    <div className="rounded-2xl border border-indigo-500/30 bg-indigo-950/20 p-6 text-center space-y-3">
-                      <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-600/20 text-indigo-400 mx-auto border border-indigo-500/30">
-                        <Sparkles className="h-6 w-6" />
-                      </div>
-                      <h4 className="text-base font-bold text-zinc-100">
-                        Copilot Financeiro Ativo no NossoSaldo
-                      </h4>
-                      <p className="text-xs text-zinc-300 max-w-md mx-auto leading-relaxed">
-                        O serviço de inteligência artificial está habilitado globalmente para você realizar perguntas e diagnósticos financeiros a qualquer momento.
-                      </p>
-                    </div>
-
-                    <div className="rounded-2xl border border-zinc-800 bg-zinc-900/40 p-4 space-y-2 text-xs">
-                      <div className="flex items-center justify-between text-zinc-400">
-                        <span>Provedor Conectado:</span>
-                        <strong className="text-zinc-200 capitalize font-mono">{iaConfig.provedor}</strong>
-                      </div>
-                      <div className="flex items-center justify-between text-zinc-400 pt-2 border-t border-zinc-800">
-                        <span>Modelo Ativo:</span>
-                        <strong className="text-emerald-400 font-mono">{iaConfig.modelo}</strong>
-                      </div>
+                      <strong className="font-bold text-amber-300 block mb-0.5">
+                        Configuração Global do Sistema
+                      </strong>
+                      Como Administrador, o provedor e a chave de API cadastrados aqui serão utilizados por <strong>todos os usuários</strong> do NossoSaldo para análises no Copilot Financeiro.
                     </div>
                   </div>
-                )}
+
+                  {/* Step 1: Provider Selector */}
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-zinc-300 mb-3">
+                      1. Selecione o Provedor de LLM
+                    </label>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      {PROVIDERS.map((prov) => {
+                        const isSelected = selectedProvider === prov.id;
+                        return (
+                          <button
+                            key={prov.id}
+                            type="button"
+                            onClick={() => handleProviderSelect(prov.id)}
+                            className={`p-3.5 rounded-2xl border text-left transition-all flex flex-col justify-between gap-2 ${
+                              isSelected
+                                ? 'border-indigo-500 bg-indigo-950/30 ring-1 ring-indigo-500/60 shadow-glow-sm'
+                                : 'border-zinc-800 bg-zinc-900/40 hover:border-zinc-700 text-zinc-400'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between w-full">
+                              <span className="text-2xl">{prov.icon}</span>
+                              <span className={`text-[10px] font-mono font-bold px-1.5 py-0.5 rounded-md ${
+                                isSelected ? 'bg-indigo-500/20 text-indigo-300' : 'bg-zinc-800 text-zinc-400'
+                              }`}>
+                                {prov.badge}
+                              </span>
+                            </div>
+                            <div>
+                              <p className={`text-xs font-bold ${isSelected ? 'text-indigo-200' : 'text-zinc-200'}`}>
+                                {prov.label}
+                              </p>
+                              <p className="text-[10px] text-zinc-500 line-clamp-1 mt-0.5">{prov.desc}</p>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Step 2: Model Selector */}
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-zinc-300 mb-2.5">
+                      2. Modelo ({currentProviderConfig.label})
+                    </label>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      {currentProviderConfig.models.map((mod) => {
+                        const isSelected = selectedModel === mod.id;
+                        return (
+                          <button
+                            key={mod.id}
+                            type="button"
+                            onClick={() => setSelectedModel(mod.id)}
+                            className={`p-3 rounded-xl border text-left transition-all flex items-center justify-between ${
+                              isSelected
+                                ? 'border-indigo-500 bg-indigo-950/40 text-indigo-200 ring-1 ring-indigo-500'
+                                : 'border-zinc-800 bg-zinc-900/40 hover:border-zinc-700 text-zinc-300'
+                            }`}
+                          >
+                            <div className="space-y-0.5 min-w-0 pr-2">
+                              <p className="text-xs font-bold font-mono text-zinc-100 truncate">{mod.name}</p>
+                              <p className="text-[10px] text-zinc-400">{mod.tag}</p>
+                            </div>
+                            {isSelected && <CheckCircle2 className="h-4 w-4 text-indigo-400 shrink-0" />}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Step 3: API Key */}
+                  <div>
+                    <div className="flex items-center justify-between mb-2">
+                      <label className="text-xs font-bold uppercase tracking-wider text-zinc-300">
+                        3. Chave de API ({currentProviderConfig.label})
+                      </label>
+                      {iaConfig.apiKeyCadastrada && (
+                        <span className="text-[10px] font-mono text-emerald-400 flex items-center gap-1 font-bold">
+                          <CheckCircle2 className="h-3 w-3" />
+                          Chave Ativa e Criptografada
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="relative">
+                      <Key className="absolute left-3.5 top-3 h-4 w-4 text-zinc-500" />
+                      <Input
+                        type={showApiKey ? 'text' : 'password'}
+                        placeholder={
+                          iaConfig.apiKeyCadastrada
+                            ? '•••••••••••••••••••••••• (Chave salva no servidor)'
+                            : currentProviderConfig.keyPlaceholder
+                        }
+                        value={apiKeyInput}
+                        onChange={(e) => setApiKeyInput(e.target.value)}
+                        className="pl-9 pr-10 font-mono text-xs text-zinc-200 bg-zinc-900 border-zinc-800"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowApiKey(!showApiKey)}
+                        className="absolute right-3 top-3 text-zinc-500 hover:text-zinc-300"
+                      >
+                        {showApiKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Encryption Notice */}
+                  <div className="rounded-xl border border-emerald-500/20 bg-emerald-950/15 p-3 flex items-start gap-2.5 text-xs text-emerald-300">
+                    <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-400 mt-0.5" />
+                    <p className="leading-relaxed text-[11px]">
+                      Sua chave é protegida com criptografia <strong>AES-256-GCM</strong> no banco de dados e nunca é exposta publicamente.
+                    </p>
+                  </div>
+
+                  {/* Action Buttons */}
+                  <div className="pt-3 border-t border-zinc-800 flex items-center justify-between gap-3">
+                    {iaConfig.apiKeyCadastrada ? (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={handleRemoveAi}
+                        className="text-xs text-rose-400 border-rose-500/30 hover:bg-rose-500/10"
+                      >
+                        <Trash2 className="h-3.5 w-3.5 mr-1" />
+                        Desconectar IA
+                      </Button>
+                    ) : (
+                      <div />
+                    )}
+
+                    <Button
+                      type="submit"
+                      variant="ai"
+                      size="sm"
+                      disabled={isSavingAi}
+                      className="text-xs font-bold shadow-glow-sm"
+                    >
+                      {isSavingAi ? (
+                        <>
+                          <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />
+                          Salvando Conexão...
+                        </>
+                      ) : (
+                        <>
+                          <Sparkles className="h-3.5 w-3.5 mr-1.5" />
+                          Salvar e Ativar Globalmente
+                        </>
+                      )}
+                    </Button>
+                  </div>
+                </form>
               </div>
             )}
 
