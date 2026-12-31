@@ -7,5 +7,6 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     clearMocks: true,
+    exclude: ['**/node_modules/**', '**/dist/**', 'e2e/**', 'e2e-artefatos/**'],
   },
 })

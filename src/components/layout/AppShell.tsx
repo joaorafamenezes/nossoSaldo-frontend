@@ -3,7 +3,6 @@ import { Sidebar } from './Sidebar';
 import { Header } from './Header';
 import { BottomNav } from './BottomNav';
 import { CommandMenu } from './CommandMenu';
-import { Toaster } from 'sonner';
 import { DevEnvironmentBanner } from '../common/DevEnvironmentBanner';
 
 interface AppShellProps {
@@ -36,8 +35,6 @@ export function AppShell({ children }: AppShellProps) {
       {/* Global Command Palette */}
       <CommandMenu />
 
-      {/* Toast Notifications */}
-      <Toaster position="top-right" theme="dark" richColors closeButton />
     </div>
   );
 }
