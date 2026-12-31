@@ -144,4 +144,21 @@ describe('Entrega E2 - Previa e confirmacao de acoes da IA (Drawer, AiPage e Sto
     expect(useAppStore.getState().aiMessages).toHaveLength(0);
     expect(useAppStore.getState().pendingAiActionIds).toHaveLength(0);
   });
+
+  it.each([
+    ['gaveta', <AiCopilotDrawer />],
+    ['página', <AiPage />],
+  ])('OBS-03: ajusta a prévia e o chat para telas pequenas na %s', (_local, elemento) => {
+    render(elemento);
+    const card = screen.getByTestId('ai-preview-card-previa-1');
+    const badge = screen.getByText('Aguardando confirmação');
+    const linha = badge.parentElement as HTMLElement;
+
+    expect(linha.className.split(' ')).toEqual(expect.arrayContaining(['flex-wrap', 'gap-2']));
+    expect(card.className.split(' ')).toEqual(expect.arrayContaining(['min-w-0', 'max-w-full']));
+    expect((card.querySelector('div') as HTMLElement).className).toContain('flex-wrap');
+
+    const bolha = card.parentElement?.parentElement as HTMLElement;
+    expect(bolha.className.split(' ')).toEqual(expect.arrayContaining(['min-w-0', 'max-md:max-w-full']));
+  });
 });

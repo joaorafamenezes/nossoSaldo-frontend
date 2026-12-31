@@ -52,10 +52,10 @@ export function AiActionPreviewCard({
   return (
     <div
       data-testid={`ai-preview-card-${previa.id}`}
-      className="mt-3 rounded-xl border border-indigo-500/30 bg-zinc-950/90 p-3.5 text-xs text-zinc-200 shadow-sm space-y-2.5"
+      className="mt-3 min-w-0 max-w-full break-words rounded-xl border border-indigo-500/30 bg-zinc-950/90 p-3.5 text-xs text-zinc-200 shadow-sm space-y-2.5"
     >
-      <div className="flex items-start justify-between gap-2">
-        <div>
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0">
           <p className="text-[10px] font-bold uppercase tracking-wider text-indigo-400">
             {previa.acaoLabel}
           </p>
@@ -64,7 +64,7 @@ export function AiActionPreviewCard({
         {statusBadge()}
       </div>
 
-      <div className="grid grid-cols-2 gap-2 text-[11px] bg-zinc-900/80 rounded-lg p-2.5 border border-zinc-800/80">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] bg-zinc-900/80 rounded-lg p-2.5 border border-zinc-800/80">
         {previa.valor !== undefined && previa.valor !== null && (
           <div>
             <span className="text-zinc-500 block">Valor</span>
@@ -96,7 +96,7 @@ export function AiActionPreviewCard({
         {previa.cartao && (
           <div>
             <span className="text-zinc-500 block">Cartão</span>
-            <span className="inline-flex items-center gap-1 font-medium text-zinc-200">
+            <span className="inline-flex max-w-full items-center gap-1 font-medium text-zinc-200">
               <CreditCard className="h-3 w-3 text-indigo-400" />
               {previa.cartao}
               {previa.titularCartao ? ` (${previa.titularCartao})` : ''}

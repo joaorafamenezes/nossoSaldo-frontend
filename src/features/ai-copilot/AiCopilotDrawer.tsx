@@ -150,7 +150,7 @@ export function AiCopilotDrawer() {
                   )}
 
                   <div
-                    className={`rounded-2xl px-4 py-3 text-xs leading-relaxed max-w-[85%] ${
+                    className={`rounded-2xl px-4 py-3 text-xs leading-relaxed ${msg.previas?.length ? 'min-w-0 max-w-[85%] max-md:max-w-full max-md:flex-1 max-md:px-2.5' : 'max-w-[85%]'} ${
                       isUser
                         ? 'bg-emerald-600 text-zinc-950 font-semibold shadow-sm'
                         : 'bg-zinc-800/90 text-zinc-200 border border-zinc-700/60 shadow-inner'
