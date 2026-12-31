@@ -118,7 +118,7 @@ interface AppState {
   sendAiUserMessage: (content: string) => Promise<void>;
   confirmAiAction: (previaId: string) => Promise<void>;
   cancelAiAction: (previaId: string) => Promise<void>;
-  clearAiConversation: () => Promise<void>;
+  clearAiConversation: () => Promise<boolean>;
   applyAiExpenseDraft: (draft: AiExpenseDraft) => Promise<void>;
   updateIaConfig: (config: Partial<IaConfiguracao>) => void;
 
@@ -1429,97 +1429,62 @@ export const useAppStore = create<AppState>((set, get) => ({
       timestamp: new Date().toISOString(),
     };
 
-    set((state) => ({ aiMessages: [...state.aiMessages, userMsg], isAiResponding: true }));
-
     const token = localStorage.getItem('@NossoSaldo:token');
-    if (token) {
-      try {
-        const response = await api.askIa(token, content);
-        const previas = Array.isArray(response?.previas) && response.previas.length > 0 ? response.previas : undefined;
-        const botMsg: AiMessage = {
-          id: `msg-${Date.now() + 1}`,
-          role: 'assistant',
-          content: response?.resposta || 'Análise financeira processada com sucesso.',
-          timestamp: new Date().toISOString(),
-          previas,
-        };
-        set((state) => ({ aiMessages: [...state.aiMessages, botMsg], isAiResponding: false }));
-
-        if (response?.acaoRealizada) {
-          get().loadApiData(token).catch(console.error);
-        }
-        return;
-      } catch (err: any) {
-        console.error('Erro ao consultar IA:', err);
-        const errorMsg: AiMessage = {
-          id: `msg-${Date.now() + 1}`,
-          role: 'assistant',
-          content: err.message || 'Desculpe, ocorreu uma falha ao comunicar com o provedor de IA. Verifique sua chave de API nas configurações.',
-          timestamp: new Date().toISOString(),
-        };
-        set((state) => ({ aiMessages: [...state.aiMessages, errorMsg], isAiResponding: false }));
-        return;
-      }
+    if (!token) {
+      const loginMsg: AiMessage = {
+        id: `msg-${Date.now() + 1}`,
+        role: 'assistant',
+        content: 'Sua sessão expirou ou não está ativa. Faça login novamente para conversar com o assistente de IA.',
+        timestamp: new Date().toISOString(),
+      };
+      set((state) => ({ aiMessages: [...state.aiMessages, userMsg, loginMsg], isAiResponding: false }));
+      return;
     }
 
-    // Dynamic response generator simulation
-    setTimeout(() => {
-      const lower = content.toLowerCase();
-      let reply = 'Analisei seus dados financeiros e está tudo dentro do planejado!';
+    set((state) => ({ aiMessages: [...state.aiMessages, userMsg], isAiResponding: true }));
 
-      if (
-        lower.includes('categoria') ||
-        lower.includes('limite') ||
-        lower.includes('teto') ||
-        lower.includes('100%') ||
-        lower.includes('80%') ||
-        lower.includes('60%') ||
-        lower.includes('estour') ||
-        lower.includes('ating') ||
-        lower.includes('alerta')
-      ) {
-        const { categories, expenses, selectedCompetencia, customStartDate, customEndDate } = get();
-        const alerts = getCategoryBudgetAlerts(categories, expenses, selectedCompetencia, customStartDate, customEndDate);
-        const at100 = alerts.filter((a) => a.percentage >= 100);
-        const at80 = alerts.filter((a) => a.percentage >= 80 && a.percentage < 100);
-        const at60 = alerts.filter((a) => a.percentage >= 60 && a.percentage < 80);
-
-        if (lower.includes('100%') || lower.includes('estour')) {
-          if (at100.length > 0) {
-            reply = `Identifiquei ${at100.length} categoria(s) que atingiram ou excederam 100% do limite configurado:\n\n` +
-              at100.map((c) => `• **${c.descricao}**: Gasto de ${formatCurrency(c.spent)} de um teto de ${formatCurrency(c.budget)} (${c.percentage}% consumido${c.spent > c.budget ? ` - excedeu em ${formatCurrency(c.spent - c.budget)}` : ''})`).join('\n');
-          } else {
-            reply = 'No período selecionado, nenhuma categoria atingiu 100% do limite configurado. Todas continuam dentro do teto orçamentário!';
-          }
-        } else if (alerts.length > 0) {
-          reply = `Diagnóstico de Tetos & Limites das Categorias no período:\n\n` +
-            (at100.length > 0 ? `🔴 **100% do limite atingido (${at100.length}):**\n` + at100.map((c) => `• ${c.descricao}: ${formatCurrency(c.spent)} / ${formatCurrency(c.budget)} (${c.percentage}%)`).join('\n') + '\n\n' : '') +
-            (at80.length > 0 ? `🟠 **80% do limite atingido (${at80.length}):**\n` + at80.map((c) => `• ${c.descricao}: ${formatCurrency(c.spent)} / ${formatCurrency(c.budget)} (${c.percentage}%)`).join('\n') + '\n\n' : '') +
-            (at60.length > 0 ? `🟡 **60% do limite atingido (${at60.length}):**\n` + at60.map((c) => `• ${c.descricao}: ${formatCurrency(c.spent)} / ${formatCurrency(c.budget)} (${c.percentage}%)`).join('\n') : '');
-        } else {
-          reply = 'Todas as categorias com limites configurados estão operando abaixo de 60% do teto. Seu planejamento orçamentário está sob controle!';
-        }
-      } else if (lower.includes('supermercado') || lower.includes('mercado')) {
-        reply = 'Neste mês de referência, os gastos com Supermercado & Feira somam R$ 684,30, representando 23% do orçamento familiar.';
-      } else if (lower.includes('fatura') || lower.includes('cartão')) {
-        reply = 'Seu cartão Nubank Ultravioleta tem o melhor ciclo de fechamento para hoje. Compras realizadas agora entram apenas na fatura de Setembro.';
-      } else if (lower.includes('taxa') || lower.includes('poupança') || lower.includes('sobra')) {
-        reply = 'A taxa de poupança atual do casal está em 44%, com um superávit projetado de R$ 4.706,40.';
-      }
-
+    try {
+      const response = await api.askIa(token, content);
+      const previas = Array.isArray(response?.previas) && response.previas.length > 0 ? response.previas : undefined;
       const botMsg: AiMessage = {
         id: `msg-${Date.now() + 1}`,
         role: 'assistant',
-        content: reply,
+        content: response?.resposta || 'Análise financeira processada com sucesso.',
         timestamp: new Date().toISOString(),
+        previas,
       };
       set((state) => ({ aiMessages: [...state.aiMessages, botMsg], isAiResponding: false }));
-    }, 600);
+
+      if (response?.acaoRealizada) {
+        get().loadApiData(token).catch(console.error);
+      }
+    } catch (err: any) {
+      console.error('Erro ao consultar IA:', err);
+      const isUnauthorized = err?.status === 401;
+      const errorMsg: AiMessage = {
+        id: `msg-${Date.now() + 1}`,
+        role: 'assistant',
+        content: isUnauthorized
+          ? 'Sua sessão expirou. Faça login novamente para continuar usando o assistente de IA.'
+          : err?.message || 'Desculpe, ocorreu uma falha ao comunicar com o provedor de IA. Tente novamente em instantes.',
+        timestamp: new Date().toISOString(),
+      };
+      set((state) => ({ aiMessages: [...state.aiMessages, errorMsg], isAiResponding: false }));
+    }
   },
 
   confirmAiAction: async (previaId: string) => {
     const token = localStorage.getItem('@NossoSaldo:token');
-    if (!token) return;
+    if (!token) {
+      const loginMsg: AiMessage = {
+        id: `msg-confirm-auth-${Date.now()}`,
+        role: 'assistant',
+        content: 'Sua sessão expirou ou não está ativa. Faça login novamente para confirmar esta ação.',
+        timestamp: new Date().toISOString(),
+      };
+      set((state) => ({ aiMessages: [...state.aiMessages, loginMsg] }));
+      return;
+    }
     if (get().pendingAiActionIds.includes(previaId)) return;
 
     set((state) => ({ pendingAiActionIds: [...state.pendingAiActionIds, previaId] }));
@@ -1549,13 +1514,28 @@ export const useAppStore = create<AppState>((set, get) => ({
       set((state) => ({ aiMessages: [...state.aiMessages, resultMsg] }));
       get().loadApiData(token).catch(console.error);
     } catch (err: any) {
-      const msg = err?.message || 'Não foi possível confirmar a ação.';
-      const isInvalidada = /mudaram|nova previa|nao encontrada|ja foi processada/i.test(msg);
+      if (err?.status === 401) {
+        const loginMsg: AiMessage = {
+          id: `msg-confirm-auth-${Date.now()}`,
+          role: 'assistant',
+          content: 'Sua sessão expirou. Faça login novamente para confirmar esta ação.',
+          timestamp: new Date().toISOString(),
+        };
+        set((state) => ({ aiMessages: [...state.aiMessages, loginMsg] }));
+        return;
+      }
+
+      const rawMsg = err?.message || 'Não foi possível confirmar a ação.';
+      const isExpiradaOuPerdida = err?.status === 404 || /expirou|nao esta mais disponivel|nao encontrada/i.test(rawMsg);
+      const isInvalidada = isExpiradaOuPerdida || /mudaram|nova previa|ja foi processada/i.test(rawMsg);
       updatePreviewStatus(isInvalidada ? 'invalidada' : 'falhou');
+      const finalMsg = isExpiradaOuPerdida
+        ? 'Esta prévia expirou ou não está mais disponível. Nenhum dado foi gravado; por favor, peça uma nova prévia no chat.'
+        : rawMsg;
       const errorMsg: AiMessage = {
         id: `msg-confirm-err-${Date.now()}`,
         role: 'assistant',
-        content: msg,
+        content: finalMsg,
         timestamp: new Date().toISOString(),
       };
       set((state) => ({ aiMessages: [...state.aiMessages, errorMsg] }));
@@ -1568,23 +1548,39 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   cancelAiAction: async (previaId: string) => {
     const token = localStorage.getItem('@NossoSaldo:token');
-    if (!token) return;
+    if (!token) {
+      const loginMsg: AiMessage = {
+        id: `msg-cancel-auth-${Date.now()}`,
+        role: 'assistant',
+        content: 'Sua sessão expirou ou não está ativa. Faça login novamente para cancelar esta ação.',
+        timestamp: new Date().toISOString(),
+      };
+      set((state) => ({ aiMessages: [...state.aiMessages, loginMsg] }));
+      return;
+    }
     if (get().pendingAiActionIds.includes(previaId)) return;
 
     set((state) => ({ pendingAiActionIds: [...state.pendingAiActionIds, previaId] }));
 
+    const updatePreviewStatus = (status: 'cancelada' | 'invalidada') => {
+      set((state) => ({
+        aiMessages: state.aiMessages.map((msg) =>
+          msg.previas
+            ? {
+                ...msg,
+                previas: msg.previas.map((p) => (p.id === previaId ? { ...p, status } : p)),
+              }
+            : msg
+        ),
+      }));
+    };
+
     try {
       const response = await api.cancelIaAction(token, previaId);
+      updatePreviewStatus('cancelada');
       set((state) => ({
         aiMessages: [
-          ...state.aiMessages.map((msg) =>
-            msg.previas
-              ? {
-                  ...msg,
-                  previas: msg.previas.map((p) => (p.id === previaId ? { ...p, status: 'cancelada' as const } : p)),
-                }
-              : msg
-          ),
+          ...state.aiMessages,
           {
             id: `msg-cancel-${Date.now()}`,
             role: 'assistant',
@@ -1594,10 +1590,28 @@ export const useAppStore = create<AppState>((set, get) => ({
         ],
       }));
     } catch (err: any) {
+      if (err?.status === 401) {
+        const loginMsg: AiMessage = {
+          id: `msg-cancel-auth-${Date.now()}`,
+          role: 'assistant',
+          content: 'Sua sessão expirou. Faça login novamente para cancelar esta ação.',
+          timestamp: new Date().toISOString(),
+        };
+        set((state) => ({ aiMessages: [...state.aiMessages, loginMsg] }));
+        return;
+      }
+
+      const rawMsg = err?.message || 'Não foi possível cancelar a prévia.';
+      const isExpiradaOuPerdida = err?.status === 404 || /expirou|nao esta mais disponivel|nao encontrada/i.test(rawMsg);
+      if (isExpiradaOuPerdida || /ja foi processada/i.test(rawMsg)) {
+        updatePreviewStatus('invalidada');
+      }
       const errorMsg: AiMessage = {
         id: `msg-cancel-err-${Date.now()}`,
         role: 'assistant',
-        content: err?.message || 'Não foi possível cancelar a prévia.',
+        content: isExpiradaOuPerdida
+          ? 'Esta prévia expirou ou não está mais disponível. Nenhum dado foi alterado; se precisar, solicite uma nova prévia no chat.'
+          : rawMsg,
         timestamp: new Date().toISOString(),
       };
       set((state) => ({ aiMessages: [...state.aiMessages, errorMsg] }));
@@ -1609,14 +1623,18 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   clearAiConversation: async () => {
-    set({ aiMessages: [], pendingAiActionIds: [] });
     const token = localStorage.getItem('@NossoSaldo:token');
-    if (token) {
-      try {
-        await api.clearIaConversationHistory(token);
-      } catch (err) {
-        console.error('Erro ao limpar histórico de IA no backend:', err);
-      }
+    if (!token) {
+      return false;
+    }
+
+    try {
+      await api.clearIaConversationHistory(token);
+      set({ aiMessages: [], pendingAiActionIds: [] });
+      return true;
+    } catch (err) {
+      console.error('Erro ao limpar histórico de IA no backend:', err);
+      return false;
     }
   },
 

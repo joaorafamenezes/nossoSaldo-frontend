@@ -26,6 +26,9 @@ export interface IaPreviaAcao {
   cartao?: string | null;
   titularCartao?: string | null;
   ehCartaoParceiro?: boolean;
+  categoria?: string | null;
+  categoriaPadraoGeral?: boolean;
+  avisoCategoriaPadrao?: string | null;
   status: IaPreviaStatus;
   criadaEm: string;
 }
