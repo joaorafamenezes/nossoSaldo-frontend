@@ -5,6 +5,7 @@ import { BudgetAuditCard } from './BudgetAuditCard';
 import { UserSettingsModal } from '../auth/UserSettingsModal';
 import { ReceiptScannerModal } from './ReceiptScannerModal';
 import { AiHistoryTab } from './AiHistoryTab';
+import { AiActionPreviewCard } from './AiActionPreviewCard';
 import { Button } from '../../components/ui/Button';
 import { useAuthStore } from '../../stores/useAuthStore';
 import {
@@ -21,7 +22,7 @@ import {
 import { toast } from 'sonner';
 
 export function AiPage() {
-  const { aiInsights, aiMessages, sendAiUserMessage, clearAiConversation, iaConfig, setActiveTab, isAiResponding } = useAppStore();
+  const { aiInsights, aiMessages, pendingAiActionIds, sendAiUserMessage, confirmAiAction, cancelAiAction, clearAiConversation, iaConfig, setActiveTab, isAiResponding } = useAppStore();
   const { user } = useAuthStore();
   const isAdmin = user?.perfil === 'ADMIN';
 
@@ -203,10 +204,10 @@ export function AiPage() {
       </div>
 
       {/* Interactive Chat Console */}
-      <div className="rounded-2xl border border-zinc-800 bg-zinc-900/40 p-5 space-y-4">
-        <div className="flex items-center justify-between">
+      <div className="min-w-0 rounded-2xl border border-zinc-800 bg-zinc-900/40 p-3.5 sm:p-5 space-y-4">
+        <div className="flex items-center justify-between gap-2">
           <h3 className="text-sm font-bold uppercase tracking-wider text-zinc-400 flex items-center gap-2">
-            <Bot className="h-4 w-4 text-indigo-400" />
+            <Bot className="h-4 w-4 shrink-0 text-indigo-400" />
             Console Interativo ({iaConfig.provedor.toUpperCase()})
           </h3>
           <div className="flex items-center gap-2">
@@ -230,7 +231,7 @@ export function AiPage() {
 
         <div
           ref={chatScrollRef}
-          className="max-h-96 overflow-y-auto space-y-3 p-4 rounded-2xl bg-zinc-950 border border-zinc-800/80 scroll-smooth"
+          className="max-h-96 overflow-y-auto space-y-3 p-3 sm:p-4 rounded-2xl bg-zinc-950 border border-zinc-800/80 scroll-smooth"
         >
           {aiMessages.map((msg) => (
             <div
@@ -240,13 +241,26 @@ export function AiPage() {
               }`}
             >
               <div
-                className={`p-3.5 rounded-2xl max-w-[85%] ${
+                className={`p-3.5 rounded-2xl ${msg.previas?.length ? 'min-w-0 w-full max-w-[85%] max-md:max-w-full' : 'max-w-[85%]'} ${
                   msg.role === 'user'
                     ? 'bg-zinc-800 border border-zinc-700 text-zinc-100 font-medium'
                     : 'bg-zinc-900 border border-zinc-800/90'
                 }`}
               >
                 <p className="whitespace-pre-wrap">{msg.content}</p>
+                {msg.previas && msg.previas.length > 0 && (
+                  <div className="space-y-2">
+                    {msg.previas.map((previa) => (
+                      <AiActionPreviewCard
+                        key={previa.id}
+                        previa={previa}
+                        isProcessing={pendingAiActionIds.includes(previa.id)}
+                        onConfirm={confirmAiAction}
+                        onCancel={cancelAiAction}
+                      />
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           ))}

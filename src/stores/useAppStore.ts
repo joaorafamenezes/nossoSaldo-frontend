@@ -71,6 +71,7 @@ interface AppState {
   groceryItems: SupermarketItem[];
   aiInsights: AiInsight[];
   aiMessages: AiMessage[];
+  pendingAiActionIds: string[];
   isAiResponding: boolean;
   iaConfig: IaConfiguracao;
   jointInfo: ContaConjuntaInfo;
@@ -115,6 +116,8 @@ interface AppState {
 
   // Actions: AI Copilot
   sendAiUserMessage: (content: string) => Promise<void>;
+  confirmAiAction: (previaId: string) => Promise<void>;
+  cancelAiAction: (previaId: string) => Promise<void>;
   clearAiConversation: () => Promise<void>;
   applyAiExpenseDraft: (draft: AiExpenseDraft) => Promise<void>;
   updateIaConfig: (config: Partial<IaConfiguracao>) => void;
@@ -309,6 +312,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   })(),
   aiInsights: [],
   aiMessages: [],
+  pendingAiActionIds: [],
   isAiResponding: false,
   iaConfig: {
     provedor: 'openai',
@@ -489,7 +493,10 @@ export const useAppStore = create<AppState>((set, get) => ({
               timestamp: h.createdAt || new Date().toISOString(),
             },
           ]);
-          set({ aiMessages: loadedMessages });
+          const hasSessionPreviews = get().aiMessages.some((m) => Array.isArray(m.previas) && m.previas.length > 0);
+          if (!hasSessionPreviews) {
+            set({ aiMessages: loadedMessages });
+          }
         } else {
           set({ aiMessages: [] });
         }
@@ -1428,11 +1435,13 @@ export const useAppStore = create<AppState>((set, get) => ({
     if (token) {
       try {
         const response = await api.askIa(token, content);
+        const previas = Array.isArray(response?.previas) && response.previas.length > 0 ? response.previas : undefined;
         const botMsg: AiMessage = {
           id: `msg-${Date.now() + 1}`,
           role: 'assistant',
           content: response?.resposta || 'Análise financeira processada com sucesso.',
           timestamp: new Date().toISOString(),
+          previas,
         };
         set((state) => ({ aiMessages: [...state.aiMessages, botMsg], isAiResponding: false }));
 
@@ -1508,8 +1517,99 @@ export const useAppStore = create<AppState>((set, get) => ({
     }, 600);
   },
 
+  confirmAiAction: async (previaId: string) => {
+    const token = localStorage.getItem('@NossoSaldo:token');
+    if (!token) return;
+    if (get().pendingAiActionIds.includes(previaId)) return;
+
+    set((state) => ({ pendingAiActionIds: [...state.pendingAiActionIds, previaId] }));
+
+    const updatePreviewStatus = (status: 'confirmada' | 'cancelada' | 'invalidada' | 'falhou') => {
+      set((state) => ({
+        aiMessages: state.aiMessages.map((msg) =>
+          msg.previas
+            ? {
+                ...msg,
+                previas: msg.previas.map((p) => (p.id === previaId ? { ...p, status } : p)),
+              }
+            : msg
+        ),
+      }));
+    };
+
+    try {
+      const response = await api.confirmIaAction(token, previaId);
+      updatePreviewStatus('confirmada');
+      const resultMsg: AiMessage = {
+        id: `msg-confirm-${Date.now()}`,
+        role: 'assistant',
+        content: response?.mensagem || 'Ação confirmada e executada com sucesso.',
+        timestamp: new Date().toISOString(),
+      };
+      set((state) => ({ aiMessages: [...state.aiMessages, resultMsg] }));
+      get().loadApiData(token).catch(console.error);
+    } catch (err: any) {
+      const msg = err?.message || 'Não foi possível confirmar a ação.';
+      const isInvalidada = /mudaram|nova previa|nao encontrada|ja foi processada/i.test(msg);
+      updatePreviewStatus(isInvalidada ? 'invalidada' : 'falhou');
+      const errorMsg: AiMessage = {
+        id: `msg-confirm-err-${Date.now()}`,
+        role: 'assistant',
+        content: msg,
+        timestamp: new Date().toISOString(),
+      };
+      set((state) => ({ aiMessages: [...state.aiMessages, errorMsg] }));
+    } finally {
+      set((state) => ({
+        pendingAiActionIds: state.pendingAiActionIds.filter((id) => id !== previaId),
+      }));
+    }
+  },
+
+  cancelAiAction: async (previaId: string) => {
+    const token = localStorage.getItem('@NossoSaldo:token');
+    if (!token) return;
+    if (get().pendingAiActionIds.includes(previaId)) return;
+
+    set((state) => ({ pendingAiActionIds: [...state.pendingAiActionIds, previaId] }));
+
+    try {
+      const response = await api.cancelIaAction(token, previaId);
+      set((state) => ({
+        aiMessages: [
+          ...state.aiMessages.map((msg) =>
+            msg.previas
+              ? {
+                  ...msg,
+                  previas: msg.previas.map((p) => (p.id === previaId ? { ...p, status: 'cancelada' as const } : p)),
+                }
+              : msg
+          ),
+          {
+            id: `msg-cancel-${Date.now()}`,
+            role: 'assistant',
+            content: response?.mensagem || 'Ação cancelada. Nenhum dado foi alterado.',
+            timestamp: new Date().toISOString(),
+          },
+        ],
+      }));
+    } catch (err: any) {
+      const errorMsg: AiMessage = {
+        id: `msg-cancel-err-${Date.now()}`,
+        role: 'assistant',
+        content: err?.message || 'Não foi possível cancelar a prévia.',
+        timestamp: new Date().toISOString(),
+      };
+      set((state) => ({ aiMessages: [...state.aiMessages, errorMsg] }));
+    } finally {
+      set((state) => ({
+        pendingAiActionIds: state.pendingAiActionIds.filter((id) => id !== previaId),
+      }));
+    }
+  },
+
   clearAiConversation: async () => {
-    set({ aiMessages: [] });
+    set({ aiMessages: [], pendingAiActionIds: [] });
     const token = localStorage.getItem('@NossoSaldo:token');
     if (token) {
       try {
@@ -1561,6 +1661,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       invoices: [],
       expenses: [],
       aiMessages: [],
+      pendingAiActionIds: [],
       aiInsights: [],
       jointInfo: null,
       editingExpense: null,
