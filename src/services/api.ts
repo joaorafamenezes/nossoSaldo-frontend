@@ -172,6 +172,32 @@ export async function askIa(token: string, pergunta: string) {
   return parseResponse(response);
 }
 
+export async function confirmIaAction(token: string, previaId: string) {
+  const response = await fetch(`${API_URL}/ia/acoes/${encodeURIComponent(previaId)}/confirmar`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-access-token': token,
+    },
+    body: JSON.stringify({}),
+  });
+
+  return parseResponse(response);
+}
+
+export async function cancelIaAction(token: string, previaId: string) {
+  const response = await fetch(`${API_URL}/ia/acoes/${encodeURIComponent(previaId)}/cancelar`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-access-token': token,
+    },
+    body: JSON.stringify({}),
+  });
+
+  return parseResponse(response);
+}
+
 export async function getExpenses(token: string, filters: { de?: string; ate?: string; competencia?: string } = {}) {
   const query = new URLSearchParams();
 

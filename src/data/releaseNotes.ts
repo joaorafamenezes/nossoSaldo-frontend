@@ -15,10 +15,32 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '2.8.0',
+    date: '30 de Dezembro de 2026',
+    title: 'Ações financeiras pelo chat com prévia e confirmação',
+    isLatest: true,
+    items: [
+      {
+        type: 'feat',
+        badge: '🚀 Novidade',
+        title: 'Prévia interativa com Confirmar e Cancelar antes de gravar',
+        description:
+          'Agora o assistente pode cadastrar, editar, pagar, reabrir ou excluir seus lançamentos, parcelas individuais, recorrências e faturas mostrando antes uma prévia clara com valor, data, escopo e compartilhamento. Nada é alterado até você clicar em Confirmar.',
+      },
+      {
+        type: 'feat',
+        badge: '⚡ Melhoria',
+        title: 'Recorrências com escopos, parcelas individuais e fatura da conta conjunta',
+        description:
+          'Você pode editar ou excluir recorrências escolhendo somente este mês, deste mês em diante ou toda a série/vigências não pagas, pagar ou reabrir uma parcela específica e quitar ou reabrir a fatura do cartão do seu parceiro na conta conjunta ativa, sempre com confirmação.',
+      },
+    ],
+  },
+  {
     version: '2.7.0',
     date: '30 de Dezembro de 2026',
     title: 'Assistente financeiro de IA mais seguro e com novas consultas',
-    isLatest: true,
+    isLatest: false,
     items: [
       {
         type: 'feat',

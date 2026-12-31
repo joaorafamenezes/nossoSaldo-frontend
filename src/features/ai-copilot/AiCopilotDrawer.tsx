@@ -2,13 +2,14 @@ import * as React from 'react';
 import { useAppStore } from '../../stores/useAppStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { NaturalLanguageComposer } from './NaturalLanguageComposer';
+import { AiActionPreviewCard } from './AiActionPreviewCard';
 import { Button } from '../../components/ui/Button';
 import { Sparkles, X, Send, Bot, User, Settings, HelpCircle, Shield, RotateCcw } from 'lucide-react';
 import { UserSettingsModal } from '../auth/UserSettingsModal';
 import { toast } from 'sonner';
 
 export function AiCopilotDrawer() {
-  const { isAiDrawerOpen, setAiDrawerOpen, aiMessages, sendAiUserMessage, clearAiConversation, iaConfig, isAiResponding } = useAppStore();
+  const { isAiDrawerOpen, setAiDrawerOpen, aiMessages, pendingAiActionIds, sendAiUserMessage, confirmAiAction, cancelAiAction, clearAiConversation, iaConfig, isAiResponding } = useAppStore();
   const { user } = useAuthStore();
   const isAdmin = user?.perfil === 'ADMIN';
 
@@ -24,7 +25,7 @@ export function AiCopilotDrawer() {
   ];
 
   React.useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    messagesEndRef.current?.scrollIntoView?.({ behavior: 'smooth' });
   }, [aiMessages, isAiResponding]);
 
   if (!isAiDrawerOpen) return null;
@@ -149,13 +150,27 @@ export function AiCopilotDrawer() {
                   )}
 
                   <div
-                    className={`rounded-2xl px-4 py-3 text-xs leading-relaxed max-w-[85%] ${
+                    className={`rounded-2xl px-4 py-3 text-xs leading-relaxed ${msg.previas?.length ? 'min-w-0 max-w-[85%] max-md:max-w-full max-md:flex-1 max-md:px-2.5' : 'max-w-[85%]'} ${
                       isUser
                         ? 'bg-emerald-600 text-zinc-950 font-semibold shadow-sm'
                         : 'bg-zinc-800/90 text-zinc-200 border border-zinc-700/60 shadow-inner'
                     }`}
                   >
                     <div className="whitespace-pre-wrap">{msg.content}</div>
+
+                    {msg.previas && msg.previas.length > 0 && (
+                      <div className="space-y-2">
+                        {msg.previas.map((previa) => (
+                          <AiActionPreviewCard
+                            key={previa.id}
+                            previa={previa}
+                            isProcessing={pendingAiActionIds.includes(previa.id)}
+                            onConfirm={confirmAiAction}
+                            onCancel={cancelAiAction}
+                          />
+                        ))}
+                      </div>
+                    )}
 
                     {msg.acoesSugeridas && (
                       <div className="mt-3 flex flex-wrap gap-1.5 pt-2 border-t border-zinc-700/60">
