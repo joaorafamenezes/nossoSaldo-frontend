@@ -1,12 +1,13 @@
 import * as React from 'react';
 import { useAppStore } from '../../stores/useAppStore';
 import { useAuthStore } from '../../stores/useAuthStore';
-import { NaturalLanguageComposer } from './NaturalLanguageComposer';
 import { AiActionPreviewCard } from './AiActionPreviewCard';
 import { Button } from '../../components/ui/Button';
-import { Sparkles, X, Send, Bot, User, Settings, HelpCircle, Shield, RotateCcw } from 'lucide-react';
+import { Sparkles, X, Send, Bot, User, Settings, HelpCircle, RotateCcw } from 'lucide-react';
 import { UserSettingsModal } from '../auth/UserSettingsModal';
 import { toast } from 'sonner';
+
+const MAX_CHAT_CHARS = 2000;
 
 export function AiCopilotDrawer() {
   const { isAiDrawerOpen, setAiDrawerOpen, aiMessages, pendingAiActionIds, sendAiUserMessage, confirmAiAction, cancelAiAction, clearAiConversation, iaConfig, isAiResponding } = useAppStore();
@@ -14,6 +15,7 @@ export function AiCopilotDrawer() {
   const isAdmin = user?.perfil === 'ADMIN';
 
   const [inputMsg, setInputMsg] = React.useState('');
+  const [limitReached, setLimitReached] = React.useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = React.useState(false);
   const messagesEndRef = React.useRef<HTMLDivElement>(null);
   const textareaRef = React.useRef<HTMLTextAreaElement>(null);
@@ -35,6 +37,7 @@ export function AiCopilotDrawer() {
     const query = inputMsg.trim();
     if (!query || isAiResponding) return;
     setInputMsg('');
+    setLimitReached(false);
     if (textareaRef.current) {
       textareaRef.current.style.height = 'auto';
     }
@@ -49,7 +52,10 @@ export function AiCopilotDrawer() {
   };
 
   const handleInputChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-    setInputMsg(e.target.value);
+    const raw = e.target.value;
+    const clamped = raw.slice(0, MAX_CHAT_CHARS);
+    setInputMsg(clamped);
+    setLimitReached(raw.length >= MAX_CHAT_CHARS);
     e.target.style.height = 'auto';
     e.target.style.height = `${Math.min(e.target.scrollHeight, 140)}px`;
   };
@@ -86,12 +92,25 @@ export function AiCopilotDrawer() {
             <div className="flex items-center gap-1">
               {aiMessages.length > 0 && (
                 <button
+                  type="button"
                   onClick={async () => {
-                    await clearAiConversation();
-                    toast.success('Diálogo reiniciado. Nova conversa iniciada!');
+                    if (
+                      !window.confirm(
+                        'Tem certeza que deseja reiniciar o diálogo e apagar o histórico de conversas com a IA? Seus lançamentos financeiros não serão afetados.'
+                      )
+                    ) {
+                      return;
+                    }
+                    const cleared = await clearAiConversation();
+                    if (cleared) {
+                      toast.success('Diálogo reiniciado. Nova conversa iniciada!');
+                    } else {
+                      toast.error('Não foi possível limpar o histórico da conversa. Tente novamente.');
+                    }
                   }}
                   className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-white transition-colors"
                   title="Reiniciar diálogo e começar nova conversa"
+                  aria-label="Reiniciar diálogo"
                 >
                   <RotateCcw className="h-4 w-4" />
                 </button>
@@ -113,11 +132,6 @@ export function AiCopilotDrawer() {
                 <X className="h-5 w-5" />
               </button>
             </div>
-          </div>
-
-          {/* Natural language composer widget */}
-          <div className="p-4 border-b border-zinc-800 bg-zinc-950/40">
-            <NaturalLanguageComposer />
           </div>
 
           {/* Quick Prompts strip */}
@@ -217,11 +231,13 @@ export function AiCopilotDrawer() {
           </div>
 
           {/* Input Footer */}
-          <form onSubmit={handleSend} className="p-4 border-t border-zinc-800 bg-zinc-950/90 flex items-end gap-2">
+          <form onSubmit={handleSend} className="p-4 border-t border-zinc-800 bg-zinc-950/90 space-y-1.5">
+            <div className="flex items-end gap-2">
             <div className="relative flex-1">
               <textarea
                 ref={textareaRef}
                 rows={1}
+                maxLength={MAX_CHAT_CHARS}
                 placeholder={
                   isAiResponding
                     ? 'Aguarde o Copilot responder...'
@@ -243,6 +259,15 @@ export function AiCopilotDrawer() {
             >
               <Send className="h-4 w-4" />
             </Button>
+            </div>
+            {(limitReached || inputMsg.length >= 1800) && (
+              <div role="status" aria-live="polite" className="flex items-center justify-between text-[11px] px-1">
+                <span className={limitReached ? 'text-amber-400 font-medium' : 'text-zinc-400'}>
+                  {limitReached ? 'Limite máximo de 2.000 caracteres atingido.' : 'Você está próximo do limite de 2.000 caracteres.'}
+                </span>
+                <span className="font-mono text-zinc-400">{inputMsg.length}/2000</span>
+              </div>
+            )}
           </form>
         </div>
       </div>

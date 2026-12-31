@@ -15,10 +15,32 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '2.9.0',
+    date: '30 de Dezembro de 2026',
+    title: 'Assistente de IA mais cordial, transparente e estável',
+    isLatest: true,
+    items: [
+      {
+        type: 'feat',
+        badge: '✨ Experiência',
+        title: 'Atendimento pelo seu primeiro nome e respostas sem simulações',
+        description:
+          'O assistente agora trata você pelo primeiro nome de forma cordial e objetiva, sem respostas simuladas quando a sessão expira. Os recursos simulados de voz e leitura de cupom foram removidos para deixar o chat mais limpo e confiável.',
+      },
+      {
+        type: 'improvement',
+        badge: '⚡ Melhoria',
+        title: 'Mais clareza nas prévias e proteção no histórico do chat',
+        description:
+          'As prévias de criação agora mostram a categoria do lançamento e avisam quando a categoria padrão "Geral" for usada, com layout aprimorado no celular. O campo do chat limita a 2.000 caracteres com aviso, e reiniciar a conversa pede confirmação antes de apagar o histórico.',
+      },
+    ],
+  },
+  {
     version: '2.8.0',
     date: '30 de Dezembro de 2026',
     title: 'Ações financeiras pelo chat com prévia e confirmação',
-    isLatest: true,
+    isLatest: false,
     items: [
       {
         type: 'feat',
