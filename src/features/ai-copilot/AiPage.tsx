@@ -5,6 +5,7 @@ import { BudgetAuditCard } from './BudgetAuditCard';
 import { UserSettingsModal } from '../auth/UserSettingsModal';
 import { ReceiptScannerModal } from './ReceiptScannerModal';
 import { AiHistoryTab } from './AiHistoryTab';
+import { AiActionPreviewCard } from './AiActionPreviewCard';
 import { Button } from '../../components/ui/Button';
 import { useAuthStore } from '../../stores/useAuthStore';
 import {
@@ -21,7 +22,7 @@ import {
 import { toast } from 'sonner';
 
 export function AiPage() {
-  const { aiInsights, aiMessages, sendAiUserMessage, clearAiConversation, iaConfig, setActiveTab, isAiResponding } = useAppStore();
+  const { aiInsights, aiMessages, pendingAiActionIds, sendAiUserMessage, confirmAiAction, cancelAiAction, clearAiConversation, iaConfig, setActiveTab, isAiResponding } = useAppStore();
   const { user } = useAuthStore();
   const isAdmin = user?.perfil === 'ADMIN';
 
@@ -247,6 +248,19 @@ export function AiPage() {
                 }`}
               >
                 <p className="whitespace-pre-wrap">{msg.content}</p>
+                {msg.previas && msg.previas.length > 0 && (
+                  <div className="space-y-2">
+                    {msg.previas.map((previa) => (
+                      <AiActionPreviewCard
+                        key={previa.id}
+                        previa={previa}
+                        isProcessing={pendingAiActionIds.includes(previa.id)}
+                        onConfirm={confirmAiAction}
+                        onCancel={cancelAiAction}
+                      />
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           ))}
