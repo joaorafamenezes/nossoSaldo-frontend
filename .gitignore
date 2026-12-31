@@ -27,3 +27,9 @@ dist-ssr
 *.sln
 *.sw?
 antigravity/rules.md
+# Artefatos dos testes E2E (Playwright) - somente locais
+e2e-artefatos/
+playwright-report/
+blob-report/
+test-results/
+playwright/.cache/
