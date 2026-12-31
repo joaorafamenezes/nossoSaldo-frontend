@@ -15,10 +15,25 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '2.9.1',
+    date: '31 de Dezembro de 2026',
+    title: 'Aviso de erro na tela de login',
+    isLatest: true,
+    items: [
+      {
+        type: 'fix',
+        badge: '✨ Experiência',
+        title: 'Mensagem de erro ao entrar com dados incorretos',
+        description:
+          'Quando o e-mail ou a senha informados estiverem incorretos, a tela de login agora mostra uma mensagem explicando o problema, para que você possa conferir os dados e tentar novamente.',
+      },
+    ],
+  },
+  {
     version: '2.9.0',
     date: '30 de Dezembro de 2026',
     title: 'Assistente de IA mais cordial, transparente e estável',
-    isLatest: true,
+    isLatest: false,
     items: [
       {
         type: 'feat',

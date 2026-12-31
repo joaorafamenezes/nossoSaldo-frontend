@@ -68,6 +68,62 @@ Quando `VITE_API_URL` nao e informado, o frontend usa a configuracao padrao defi
   - Pontos de acesso universais foram disponibilizados no cabeçalho global (`Header`), na barra lateral desktop (`Sidebar`), na paleta de comandos (`⌘K` / `CommandMenu`), no topo do Dashboard, na gestão de Categorias (com pré-seleção inteligente) e em Cartões (com pré-seleção e cálculo automático do vencimento da fatura).
   - Ao salvar o lançamento, a mutação persiste no banco de dados através da API, atualiza o cache e a store global em tempo real e mantém o usuário na tela atual com todos os indicadores e métricas atualizados instantaneamente.
 
+## Testes E2E com Playwright
+
+A suíte E2E fica em `e2e/` e é separada dos testes unitários: `npm test` (Vitest) não coleta os arquivos de `e2e/`, e `npm run test:e2e` não executa o Vitest. Ela roda em Chromium headless, nos projetos `desktop-1280` (1280×800) e `mobile-360` (360×800), contra um ambiente ns-local **já iniciado**. A suíte não inicia, não encerra, não reseta e não popula o ambiente, e é somente leitura.
+
+### Instalação
+
+```bash
+npm ci
+npx playwright install chromium
+```
+
+### Ambiente local isolado
+
+Use o ns-local da demanda, com os worktrees da API e do frontend na branch `test/e2e-playwright-fluxos-principais`. Não use o ambiente principal, que é compartilhado e pode estar em outra branch.
+
+```bash
+cd /workspace/projetos/nosso-saldo/local-env
+./ns-local up test/e2e-playwright-fluxos-principais
+./ns-local seed test/e2e-playwright-fluxos-principais   # somente se os dados de teste ainda não existirem
+./ns-local status                                       # mostra a URL do proxy da demanda
+```
+
+### URLs e credenciais
+
+- `E2E_BASE_URL`: URL do frontend, normalmente a URL do proxy mostrada pelo `./ns-local status`.
+- `E2E_API_URL`: URL da API. Pelo proxy, é a mesma URL do frontend.
+- As duas são obrigatórias e precisam ser HTTP/HTTPS em `localhost`, `127.0.0.1` ou `[::1]`. Qualquer outro destino, URL ausente ou inválida aborta a execução antes de qualquer requisição.
+- As credenciais são lidas em tempo de execução do arquivo externo `/workspace/projetos/nosso-saldo/local-env/credenciais-teste-equipe.txt` (caminho configurável por `E2E_CREDENCIAIS_ARQUIVO`, absoluto e fora do repositório) ou das variáveis `E2E_SENHA_CASAL_1`, `E2E_SENHA_CASAL_2` e `E2E_SENHA_SOLO`. Nunca versione senhas.
+- Somente as três contas comuns de teste são aceitas: `casal.equipe1@example.com`, `casal.equipe2@example.com` e `solo.equipe@example.com`. A conta de administrador é exclusiva do João e é recusada antes do login. Depois de cada login, o perfil retornado precisa ser `USUARIO`.
+
+### Execução
+
+```bash
+export E2E_BASE_URL=http://localhost:5196   # use a URL do proxy da demanda
+export E2E_API_URL=http://localhost:5196
+npm run test:e2e                                   # suíte completa, nas duas larguras
+npm run test:e2e -- --project=desktop-1280          # somente 1280×800
+npm run test:e2e -- --project=mobile-360            # somente 360×800
+npm run test:e2e -- --somente-preflight             # só a verificação inicial
+```
+
+Antes dos testes, a suíte confere as URLs, as credenciais, o `/health`, o frontend, o perfil das três contas e os dados do seed de dezembro/2026. Se o ambiente não responder, a mensagem indica `./ns-local up`; se o seed estiver ausente, indica `./ns-local seed`.
+
+Durante os testes, requisições do navegador para destinos externos são bloqueadas e reprovam o teste, assim como redirecionamentos para fora do ambiente local. As fontes de `fonts.googleapis.com` e `fonts.gstatic.com` são bloqueadas sem reprovar, por serem apenas visuais. Escritas na API além do login são bloqueadas e reprovam o teste, exceto as respondidas por simulação no navegador (chat da IA e leitura das novidades). Nenhuma consulta de IA chega à API local nem à OpenAI. Ao final, a suíte compara lançamentos, cartões, contas conjuntas e históricos de IA com o estado inicial.
+
+Execute uma suíte por vez, porque as contas de teste são compartilhadas. Não há novas tentativas automáticas.
+
+### Relatório, traces e limpeza
+
+- O relatório HTML fica em `e2e-artefatos/relatorio/` e abre com `npm run test:e2e:report`.
+- Trace e captura de tela são guardados somente quando um teste falha, em `e2e-artefatos/resultados/`.
+- A pasta `e2e-artefatos/` está no `.gitignore` e deve permanecer apenas na máquina local, porque traces podem conter credenciais de teste e tokens.
+- Limpeza: `rm -rf e2e-artefatos`.
+
+Os testes E2E não fazem parte do CI.
+
 ## Desenvolvimento local
 
 ```bash
