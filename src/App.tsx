@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { Toaster } from 'sonner';
 import { useAuthStore } from './stores/useAuthStore';
 import { useAppStore } from './stores/useAppStore';
 import { AuthPage } from './features/auth/AuthPage';
@@ -32,30 +33,35 @@ export function App() {
     }
   }, [token, selectedCompetencia, loadApiData, checkReleaseStatus]);
 
-  if (!isAuthenticated) {
-    return <AuthPage />;
-  }
-
   return (
-    <AppShell>
-      {activeTab === 'dashboard' && <DashboardOverview />}
-      {activeTab === 'expenses' && <ExpensesPage />}
-      {activeTab === 'categories' && <CategoriesPage />}
-      {activeTab === 'cards' && <CardsPage />}
-      {activeTab === 'supermarket' && <SupermarketPage />}
-      {activeTab === 'ai' && <AiPage />}
-      {activeTab === 'joint' && <JointAccountView />}
-      {activeTab === 'reports' && <ReportsPage />}
+    <>
+      {!isAuthenticated ? (
+        <AuthPage />
+      ) : (
+        <AppShell>
+          {activeTab === 'dashboard' && <DashboardOverview />}
+          {activeTab === 'expenses' && <ExpensesPage />}
+          {activeTab === 'categories' && <CategoriesPage />}
+          {activeTab === 'cards' && <CardsPage />}
+          {activeTab === 'supermarket' && <SupermarketPage />}
+          {activeTab === 'ai' && <AiPage />}
+          {activeTab === 'joint' && <JointAccountView />}
+          {activeTab === 'reports' && <ReportsPage />}
 
-      {/* Floating Global Slide-over Copilot Drawer */}
-      <AiCopilotDrawer />
+          {/* Floating Global Slide-over Copilot Drawer */}
+          <AiCopilotDrawer />
 
-      {/* Global Expense Drawer Form (Acessível e funcional em qualquer aba) */}
-      <ExpenseDrawerForm />
+          {/* Global Expense Drawer Form (Acessível e funcional em qualquer aba) */}
+          <ExpenseDrawerForm />
 
-      {/* Global Release Notes / Novidades Modal */}
-      <ReleaseNotesModal />
-    </AppShell>
+          {/* Global Release Notes / Novidades Modal */}
+          <ReleaseNotesModal />
+        </AppShell>
+      )}
+
+      {/* Toast Notifications: único para a tela de login e para as telas autenticadas */}
+      <Toaster position="top-right" theme="dark" richColors closeButton />
+    </>
   );
 }
 
